@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Данни за автомобила</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#4FB8FF}a:hover{color:#8ACFFF}
+.kb{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 6px;border-radius:5px;background:#1F2630;color:#E8ECF2;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+<div style="width:800px;height:480px;display:flex;flex-direction:column;background:#0B0E13;color:#E8ECF2;font-family:Inter,system-ui,sans-serif;overflow:hidden">
+<header style="height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#07090D;border-bottom:1px solid #161B24;box-sizing:border-box"><h1 style="margin:0;font-size:18px;font-weight:600">Автомобил</h1><div style="display:flex;align-items:center;gap:14px;font-size:15px;color:#AEB7C4"><span>8 °C</span><svg role="img" aria-label="Bluetooth е свързан" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4FB8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"></path></svg><span>78 %</span><span style="font-size:18px;font-weight:600;color:#E8ECF2">14:32</span></div></header>
+<main style="flex:1;min-height:0;padding:14px;box-sizing:border-box;display:flex;gap:12px">
+<section aria-label="Показатели" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;gap:6px">
+<span style="padding:8px 16px;border-radius:10px;background:#16283A;box-shadow:0 0 0 3px #4FB8FF;font-size:15px;font-weight:600">В момента</span>
+<span style="padding:8px 16px;border-radius:10px;background:#141922;font-size:15px;font-weight:600;color:#AEB7C4">Пътуване</span>
+<span style="padding:8px 16px;border-radius:10px;background:#141922;font-size:15px;font-weight:600;color:#AEB7C4">Обслужване</span>
+</div>
+<div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));grid-template-rows:repeat(2, minmax(0, 1fr));gap:10px">
+<div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 14px;border-radius:14px;background:#141922;border:1px solid #1E2530"><span style="font-size:13px;color:#AEB7C4">Охладителна течност</span><span style="font-size:32px;font-weight:700">90<span style="font-size:16px;color:#AEB7C4;font-weight:500"> °C</span></span><div style="height:5px;border-radius:3px;background:#252E3B"><div style="width:60%;height:5px;border-radius:3px;background:#3DD68C"></div></div></div>
+<div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 14px;border-radius:14px;background:#141922;border:1px solid #1E2530"><span style="font-size:13px;color:#AEB7C4">Масло</span><span style="font-size:32px;font-weight:700">96<span style="font-size:16px;color:#AEB7C4;font-weight:500"> °C</span></span><div style="height:5px;border-radius:3px;background:#252E3B"><div style="width:64%;height:5px;border-radius:3px;background:#3DD68C"></div></div></div>
+<div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 14px;border-radius:14px;background:#141922;border:1px solid #1E2530"><span style="font-size:13px;color:#AEB7C4">Акумулатор</span><span style="font-size:32px;font-weight:700">14,2<span style="font-size:16px;color:#AEB7C4;font-weight:500"> V</span></span><span style="font-size:13px;color:#3DD68C">зарежда</span></div>
+<div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 14px;border-radius:14px;background:#141922;border:1px solid #1E2530"><span style="font-size:13px;color:#AEB7C4">Гориво</span><span style="font-size:32px;font-weight:700">420<span style="font-size:16px;color:#AEB7C4;font-weight:500"> км</span></span><div style="height:5px;border-radius:3px;background:#252E3B"><div style="width:62%;height:5px;border-radius:3px;background:#4FB8FF"></div></div></div>
+<div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 14px;border-radius:14px;background:#141922;border:1px solid #1E2530"><span style="font-size:13px;color:#AEB7C4">Среден разход</span><span style="font-size:32px;font-weight:700">6,8<span style="font-size:16px;color:#AEB7C4;font-weight:500"> л/100</span></span><span style="font-size:13px;color:#AEB7C4">от последното нулиране</span></div>
+<div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 14px;border-radius:14px;background:#141922;border:1px solid #1E2530"><span style="font-size:13px;color:#AEB7C4">Обороти</span><span style="font-size:32px;font-weight:700">850<span style="font-size:16px;color:#AEB7C4;font-weight:500"> об/мин</span></span><div style="height:5px;border-radius:3px;background:#252E3B"><div style="width:12%;height:5px;border-radius:3px;background:#4FB8FF"></div></div></div>
+</div>
+</section>
+<section aria-label="Налягане в гумите" style="width:176px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border-radius:16px;background:#141922;border:1px solid #1E2530;box-sizing:border-box">
+<h2 style="margin:0;font-size:14px;font-weight:600;color:#AEB7C4">Гуми, bar</h2>
+<svg width="164" height="290" viewBox="0 0 170 300" role="img" aria-label="Предни 2,3 и 2,3 bar, задна лява 2,1 bar ниско, задна дясна 2,4 bar">
+<rect x="45" y="60" width="12" height="44" rx="4" fill="#3A4554"></rect>
+<rect x="113" y="60" width="12" height="44" rx="4" fill="#3A4554"></rect>
+<rect x="45" y="196" width="12" height="44" rx="4" fill="#FF9F43"></rect>
+<rect x="113" y="196" width="12" height="44" rx="4" fill="#3A4554"></rect>
+<rect x="54" y="24" width="62" height="252" rx="26" fill="#232C39" stroke="#36414F" stroke-width="2"></rect>
+<path d="M62 84Q85 72 108 84L105 110Q85 104 65 110Z" fill="#14202C"></path>
+<rect x="64" y="118" width="42" height="78" rx="6" fill="#1B2531"></rect>
+<path d="M64 206Q85 211 106 206L108 234Q85 242 62 234Z" fill="#14202C"></path>
+<g font-family="Inter, sans-serif" font-weight="700" font-size="19">
+<text x="40" y="89" text-anchor="end" fill="#E8ECF2">2,3</text>
+<text x="130" y="89" fill="#E8ECF2">2,3</text>
+<text x="40" y="225" text-anchor="end" fill="#FFB86B">2,1</text>
+<text x="130" y="225" fill="#E8ECF2">2,4</text>
+</g>
+</svg>
+</section>
+</main>
+<footer style="height:36px;flex-shrink:0;display:flex;align-items:center;gap:18px;padding:0 18px;background:#07090D;border-top:1px solid #161B24;font-size:13px;color:#AEB7C4;box-sizing:border-box"><span><span class="kb">◄►</span> раздел</span><span><span class="kb">TRIP</span> следващ раздел</span><span><span class="kb">C</span> задръж: нулиране на пътуването</span><span><span class="kb">ESC</span> назад</span></footer>
+</div>
+</body>
+</html>

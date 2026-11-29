@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Навигация</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#4FB8FF}a:hover{color:#8ACFFF}
+.kb{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 6px;border-radius:5px;background:#1F2630;color:#E8ECF2;font-size:12px;font-weight:700}
+</style>
+</helmet>
+<div style="width:800px;height:480px;display:flex;flex-direction:column;background:#0B0E13;color:#E8ECF2;font-family:Inter,system-ui,sans-serif;overflow:hidden">
+<header style="height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#07090D;border-bottom:1px solid #161B24;box-sizing:border-box"><h1 style="margin:0;font-size:18px;font-weight:600">Навигация</h1><div style="display:flex;align-items:center;gap:14px;font-size:15px;color:#AEB7C4"><span>8 °C</span><svg role="img" aria-label="Bluetooth е свързан" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4FB8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"></path></svg><span>78 %</span><span style="font-size:18px;font-weight:600;color:#E8ECF2">14:32</span></div></header>
+<main style="flex:1;min-height:0;position:relative;overflow:hidden">
+<svg width="100%" height="100%" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0">
+<rect width="800" height="400" fill="#111720"></rect>
+<path d="M560 0C600 70 700 90 800 80" stroke="#15283A" stroke-width="34" fill="none"></path>
+<rect x="500" y="200" width="110" height="70" rx="6" fill="#13241C"></rect>
+<g stroke="#1F2732" stroke-width="12" fill="none"><path d="M0 70H800M0 180H800M0 300H800M120 0V400M300 0V400M470 0V400M640 0V400"></path></g>
+<path d="M0 390 460 0" stroke="#262F3C" stroke-width="18" fill="none"></path>
+<path d="M470 400V180H640V70H800" stroke="#4FB8FF" stroke-width="9" fill="none" stroke-linejoin="round"></path>
+<circle cx="770" cy="70" r="10" fill="#E8ECF2"></circle>
+<circle cx="770" cy="70" r="4" fill="#4FB8FF"></circle>
+<circle cx="470" cy="330" r="17" fill="#4FB8FF"></circle>
+<path d="M470 318l9 19-9-5-9 5z" fill="#07090D"></path>
+</svg>
+<div style="position:absolute;left:14px;top:14px;width:260px;display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:16px;background:rgba(11,14,19,0.94);box-sizing:border-box">
+<div style="display:flex;gap:14px;align-items:center">
+<div style="width:58px;height:58px;flex-shrink:0;border-radius:14px;background:#4FB8FF;display:flex;align-items:center;justify-content:center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#07090D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21v-9a4 4 0 0 1 4-4h9M15 4l4 4-4 4"></path></svg></div>
+<div style="display:flex;flex-direction:column"><span style="font-size:34px;font-weight:700;line-height:1.1">350 м</span><span style="font-size:16px;color:#C5CDD8">надясно</span></div>
+</div>
+<span style="font-size:17px;font-weight:600">бул. „Цариградско шосе“</span>
+</div>
+<div role="img" aria-label="Ограничение 50 км/ч" style="position:absolute;left:14px;bottom:14px;width:64px;height:64px;border-radius:32px;background:#FFFFFF;border:6px solid #E5383B;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#111;font-size:24px;font-weight:700">50</div>
+<div style="position:absolute;left:88px;bottom:14px;height:64px;padding:0 14px;border-radius:14px;background:rgba(11,14,19,0.94);display:flex;flex-direction:column;justify-content:center"><span style="font-size:26px;font-weight:700;line-height:1.1">46</span><span style="font-size:12px;color:#AEB7C4">км/ч</span></div>
+<div style="position:absolute;right:14px;bottom:14px;display:flex;gap:22px;padding:10px 18px;border-radius:14px;background:rgba(11,14,19,0.94)">
+<div style="display:flex;flex-direction:column"><span style="font-size:24px;font-weight:700">14:58</span><span style="font-size:12px;color:#AEB7C4">пристигане</span></div>
+<div style="display:flex;flex-direction:column"><span style="font-size:24px;font-weight:700">26 мин</span><span style="font-size:12px;color:#AEB7C4">остават</span></div>
+<div style="display:flex;flex-direction:column"><span style="font-size:24px;font-weight:700">18 км</span><span style="font-size:12px;color:#AEB7C4">разстояние</span></div>
+</div>
+</main>
+<footer style="height:36px;flex-shrink:0;display:flex;align-items:center;gap:18px;padding:0 18px;background:#07090D;border-top:1px solid #161B24;font-size:13px;color:#AEB7C4;box-sizing:border-box"><span><span class="kb">↻</span> мащаб</span><span><span class="kb">▲▼◄►</span> местене на картата</span><span><span class="kb">OK</span> меню на маршрута</span><span><span class="kb">ESC</span> назад</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":800,"height":480}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

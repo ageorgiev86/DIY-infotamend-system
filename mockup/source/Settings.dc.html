@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Настройки</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#4FB8FF}a:hover{color:#8ACFFF}
+.kb{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 6px;border-radius:5px;background:#1F2630;color:#E8ECF2;font-size:12px;font-weight:700}
+</style>
+</helmet>
+<div style="width:800px;height:480px;display:flex;flex-direction:column;background:#0B0E13;color:#E8ECF2;font-family:Inter,system-ui,sans-serif;overflow:hidden">
+<header style="height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#07090D;border-bottom:1px solid #161B24;box-sizing:border-box"><h1 style="margin:0;font-size:18px;font-weight:600">Настройки › Осветление</h1><div style="display:flex;align-items:center;gap:14px;font-size:15px;color:#AEB7C4"><span>8 °C</span><svg role="img" aria-label="Bluetooth е свързан" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4FB8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"></path></svg><span>78 %</span><span style="font-size:18px;font-weight:600;color:#E8ECF2">14:32</span></div></header>
+<main style="flex:1;min-height:0;padding:14px;box-sizing:border-box;display:flex;gap:12px">
+<section aria-label="Категории" style="width:220px;flex-shrink:0;display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:16px;background:#141922;border:1px solid #1E2530;box-sizing:border-box">
+<div style="padding:12px 14px;border-radius:10px;background:#1C2A3A;font-size:16px;font-weight:600;color:#E8ECF2;border-left:0">Осветление</div>
+<div style="padding:12px 14px;border-radius:10px;font-size:16px;font-weight:600;color:#AEB7C4">Врати и ключалки</div>
+<div style="padding:12px 14px;border-radius:10px;font-size:16px;font-weight:600;color:#AEB7C4">Огледала и чистачки</div>
+<div style="padding:12px 14px;border-radius:10px;font-size:16px;font-weight:600;color:#AEB7C4">Дисплей</div>
+<div style="padding:12px 14px;border-radius:10px;font-size:16px;font-weight:600;color:#AEB7C4">Връзки</div>
+</section>
+<section aria-label="Осветление" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:72px;padding:0 18px;border-radius:14px;background:#16283A;box-shadow:0 0 0 3px #4FB8FF">
+<span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:19px;font-weight:600">Coming home</span><span style="font-size:14px;color:#AEB7C4">фаровете светят след заключване</span></span>
+<span style="position:relative;width:56px;height:32px;flex-shrink:0;border-radius:16px;background:#4FB8FF"><span style="position:absolute;top:4px;left:28px;width:24px;height:24px;border-radius:12px;background:#07090D"></span></span>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:72px;padding:0 18px;border-radius:14px;background:#141922;border:1px solid #1E2530">
+<span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:19px;font-weight:600">Продължителност</span><span style="font-size:14px;color:#AEB7C4">колко дълго светят</span></span>
+<span style="display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700"><span style="color:#4FB8FF">◄</span>60 с<span style="color:#4FB8FF">►</span></span>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:72px;padding:0 18px;border-radius:14px;background:#141922;border:1px solid #1E2530">
+<span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:19px;font-weight:600">Дневни светлини</span><span style="font-size:14px;color:#AEB7C4">при запалване</span></span>
+<span style="position:relative;width:56px;height:32px;flex-shrink:0;border-radius:16px;background:#4FB8FF"><span style="position:absolute;top:4px;left:28px;width:24px;height:24px;border-radius:12px;background:#07090D"></span></span>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;height:72px;padding:0 18px;border-radius:14px;background:#141922;border:1px solid #1E2530">
+<span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:19px;font-weight:600">Осветление при отключване</span><span style="font-size:14px;color:#AEB7C4">къси светлини за 30 с</span></span>
+<span style="position:relative;width:56px;height:32px;flex-shrink:0;border-radius:16px;background:#2F3A49"><span style="position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:12px;background:#AEB7C4"></span></span>
+</div>
+</section>
+</main>
+<footer style="height:36px;flex-shrink:0;display:flex;align-items:center;gap:18px;padding:0 18px;background:#07090D;border-top:1px solid #161B24;font-size:13px;color:#AEB7C4;box-sizing:border-box"><span><span class="kb">▲▼</span> <span class="kb">↻</span> избор</span><span><span class="kb">OK</span> вкл./изкл.</span><span><span class="kb">◄►</span> стойност</span><span><span class="kb">ESC</span> към категориите</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":800,"height":480}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
