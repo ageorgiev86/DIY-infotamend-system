@@ -127,7 +127,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 <div class="wrap">
 <div class="intro">
 <h1>Симулатор на интерфейса с клавиатура RT3</h1>
-<p>Натискайте бутоните на клавиатурата под екрана. Двете копчета са въртящи се енкодери: VOL за звука и копчето в средата на стрелките. Хванете копчето с мишката или с пръст и го завъртете в кръг, или ползвайте колелцето на мишката. Всяко щракване е една стъпка, а краткото натискане е бутон (OK или без звук). На компютър работи и клавиатурата, вижте списъка най-долу. Всички стойности са примерни.</p>
+<p>Натискайте бутоните на клавиатурата под екрана. Двете копчета са въртящи се енкодери: VOL за звука и копчето в средата на стрелките. Хванете копчето с мишката или с пръст и го завъртете в кръг, или ползвайте колелцето на мишката. Всяко щракване е една стъпка, а краткото натискане е бутон (OK или без звук). На радиото задръжте цифра 1–6, за да запишете станцията. На компютър работи и клавиатурата, вижте списъка най-долу. Всички стойности са примерни.</p>
 </div>
 <div class="screen-box" id="screenBox"><div class="screen" id="screen" aria-live="polite"></div></div>
 <div class="sim" role="group" aria-label="Симулация на автомобила">
@@ -162,7 +162,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 <button type="button" class="k" data-k="prev" style="width:110px;height:58px">◄◄<span class="fn">Предишна</span></button>
 <button type="button" class="k" data-k="list" style="width:110px;height:58px">LIST<span class="fn">Списък</span></button>
 <button type="button" class="k" data-k="next" style="width:110px;height:58px">►►<span class="fn">Следваща</span></button>
-<button type="button" class="k" data-k="band" style="width:110px;height:58px">BAND<span class="fn">Предишен екран</span></button>
+<button type="button" class="k" data-k="band" style="width:110px;height:58px">BAND<span class="fn">Радио FM1–3</span></button>
 <button type="button" class="k" data-k="ta" style="width:110px;height:58px">TA/PTY<span class="fn">Чети съобщение</span></button>
 <div style="flex:1"></div>
 <div class="cap"><button type="button" class="k round" data-k="eject" style="width:58px;height:58px;font-size:18px" aria-label="Камера">⏏</button><span class="fn">Камера</span></div>
@@ -203,7 +203,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 <button type="button" class="k" data-k="d7" style="height:46px">7</button><button type="button" class="k" data-k="d8" style="height:46px">8</button><button type="button" class="k" data-k="d9" style="height:46px">9</button>
 <button type="button" class="k" data-k="star" style="height:46px">*</button><button type="button" class="k" data-k="d0" style="height:46px">0</button><button type="button" class="k" data-k="hash" style="height:46px">#</button>
 </div>
-<span class="fn">Набиране · в Музика 1–6 = любими</span>
+<span class="fn">Набиране · в Аудио 1–6: станции</span>
 </div>
 </div>
 </div>
@@ -225,7 +225,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 <span><code>D</code>DARK</span>
 <span><code>S</code>SOURCE</span>
 <span><code>L</code>LIST</span>
-<span><code>B</code>BAND</span>
+<span><code>B</code>BAND, радио</span>
+<span><code>Shift</code>+<code>1–6</code>запиши станция</span>
 <span><code>P</code>TA/PTY</span>
 <span><code>,</code><code>.</code>предишна / следваща</span>
 <span><code>+</code><code>−</code>звук</span>
@@ -254,6 +255,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     car: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16v-3.5L5.2 7.4A2 2 0 0 1 7 6.2h10a2 2 0 0 1 1.8 1.2L21 12.5V16a1 1 0 0 1-1 1h-1M5 17H4a1 1 0 0 1-1-1M9 17h6M3 12.5h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
     set: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
     bt: '<svg role="img" aria-label="Bluetooth" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4FB8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>',
+    radio: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l10-5"/><circle cx="8" cy="14" r="2.5"/><path d="M14 12h4M14 16h4"/></svg>',
     vol: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
     turn: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#07090D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21v-9a4 4 0 0 1 4-4h9M15 4l4 4-4 4"/></svg>'
   };
@@ -265,7 +267,13 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     { t: 'Стара пътека', a: 'Изпълнител 1', len: 187 },
     { t: 'Синя линия', a: 'Изпълнител 4', len: 233 }
   ];
-  var SOURCES = ['Bluetooth · Моят телефон', 'USB', 'Android Auto'];
+  var SOURCES = ['FM радио', 'Bluetooth · Моят телефон', 'USB', 'Android Auto'];
+  var BANDS = ['FM1', 'FM2', 'FM3'];
+  // example stations for the simulator (names are placeholders, not real broadcasters)
+  var STATIONS = [
+    { f: 88.0, n: 'CLASSIC' }, { f: 89.5, n: 'JAZZ' }, { f: 91.4, n: 'CITY' }, { f: 94.9, n: 'ROCK' }, { f: 96.2, n: 'NEWS FM' },
+    { f: 99.0, n: 'POP' }, { f: 101.6, n: 'RETRO' }, { f: 103.8, n: 'TALK' }, { f: 106.3, n: 'DANCE' }
+  ];
   var PLAYLISTS = ['За път', 'Спокойни', 'Любими', 'Нови', 'Подкасти', 'Радио запис'];
   var RECENT = [
     { n: 'Мария', k: 'Входящо', t: '14:05', bg: '#3A2A1C', fg: '#FFC48A' },
@@ -315,7 +323,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     { name: 'отпред', f: [0.3, 0.6, 0.75, null], r: [null, null, null, null] },
     { name: 'тясно място', f: [null, 0.55, 0.4, null], r: [0.5, null, 0.3, 0.7] }
   ];
-  var TITLES = { main: 'Начало', nav: 'Навигация', phone: 'Телефон', messages: 'Съобщения', music: 'Музика', vehicle: 'Автомобил', settings: 'Настройки', clim: 'Климатик', parking: 'Задна скорост', pdc: 'Парктроник' };
+  var TITLES = { main: 'Начало', nav: 'Навигация', phone: 'Телефон', messages: 'Съобщения', music: 'Аудио', vehicle: 'Автомобил', settings: 'Настройки', clim: 'Климатик', parking: 'Задна скорост', pdc: 'Парктроник' };
 
   var S = {
     screen: 'main', prev: 'main',
@@ -329,7 +337,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
       { n: 'Офис', unread: false, msgs: [{ t: 'Документите са готови за подпис.', me: false, at: '11:30' }] },
       { n: 'Автосервиз', unread: false, msgs: [{ t: 'Колата ви е готова, може да я вземете утре след 9:00.', me: false, at: 'вчера' }] }
     ],
-    music: { track: 0, playing: true, pos: 84, src: 0, list: null, eq: null, eqv: [0, 0, 0] },
+    music: { track: 0, playing: true, pos: 84, src: 1, list: null, eq: null, eqv: [0, 0, 0] },
+    radio: { band: 0, freq: 96.2, presets: [[96.2, 88.0, 94.9, 99.0, 101.6, 103.8], [89.5, 91.4, 106.3, null, null, null], [null, null, null, null, null, null]] },
     vehicle: { tab: 0, trip: { km: 128, time: '1:52', avg: 68, cons: '6,8', fuel: '8,7', max: 112 } },
     set: { level: 'cat', cat: 0, item: 0, v: { comingHome: true, comingTime: 1, drl: true, ambient: 1, autoLock: true, driverOnly: false, lockBeep: true, foldMirrors: true, tiltMirror: true, autoWipers: true, brightness: 0, units: 0, clock: 0, bt: true, wifi: true, autoConnect: true, readAloud: true } },
     reverse: false, camManual: false, camView: 0, traj: true, beepMuted: false,
@@ -349,6 +358,18 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     popRaw((icon ? '<span style="color:var(--accent);display:flex">' + icon + '</span>' : '') +
       '<div style="flex:1;min-width:120px"><div class="pt">' + title + '</div><div class="pv">' + value + '</div>' +
       (bar != null ? '<div class="pbar"><i style="width:' + Math.round(bar * 100) + '%"></i></div>' : '') + '</div>');
+  }
+  function isRadio() { return S.music.src === 0; }
+  function fmtF(f) { return f.toFixed(1).replace('.', ',') + ' MHz'; }
+  function stationName(f) { for (var i = 0; i < STATIONS.length; i++) if (Math.abs(STATIONS[i].f - f) < 0.05) return STATIONS[i].n; return ''; }
+  function radioLabel() { var n = stationName(S.radio.freq); return fmtF(S.radio.freq) + (n ? ' · ' + n : ''); }
+  function tune(f) { return Math.round(clamp(f, 87.5, 108) * 10) / 10; }
+  function seek(d) {
+    var f = S.radio.freq, list = STATIONS.slice();
+    var next = d > 0 ? list.filter(function (x) { return x.f > f + 0.05; })[0] || list[0]
+                     : list.filter(function (x) { return x.f < f - 0.05; }).pop() || list[list.length - 1];
+    S.radio.freq = next.f; S.music.playing = true;
+    if (S.screen !== 'music') pop('Радио', radioLabel(), null, ICON.radio);
   }
   function fmtT(t) { return t.toFixed(1).replace('.', ',') + ' °C'; }
   function fmtM(d) { return d.toFixed(2).replace('.', ',') + ' м'; }
@@ -421,7 +442,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     var u = unreadCount();
     var tiles = [
       { t: 'Навигация', i: ICON.nav, k: 'NAV', s: S.nav.route ? '350 м · надясно' : 'Няма маршрут' },
-      { t: 'Музика', i: ICON.music, k: 'AUDIO', s: TRACKS[S.music.track].t + (S.music.playing ? '' : ' · пауза') },
+      { t: 'Аудио', i: isRadio() ? ICON.radio.replace(/28/g, '40') : ICON.music, k: 'AUDIO', s: (isRadio() ? radioLabel() : TRACKS[S.music.track].t) + (S.music.playing ? '' : ' · пауза') },
       { t: 'Телефон', i: ICON.phone, k: 'TEL', s: S.call && S.call.state === 'active' ? 'Разговор с ' + S.call.name : 'Моят телефон · свързан', c: 'var(--ok)' },
       { t: 'Съобщения', i: ICON.msg, k: '︽', s: u ? u + ' нови' : 'Няма нови', c: u ? 'var(--accent)' : '' },
       { t: 'Автомобил', i: ICON.car, k: 'TRIP', s: 'Запас 420 км · 1 гума', c: 'var(--warn)' },
@@ -492,7 +513,40 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     return { body: html, hint: hint([kb('▲▼') + ' разговор', kb('OK') + ' прочети', kb('1–3') + ' отговор', kb('<span style="color:var(--ok)">Зелен</span>') + ' обади се', kb('ESC') + ' назад']) };
   };
 
+  function eqOverlay() {
+    var m = S.music, names = ['Бас', 'Средни', 'Високи'];
+    return '<div class="modal" style="top:0;bottom:0"><div class="sheet"><h3>Еквалайзер</h3>' + names.map(function (nm, i) { var v = m.eqv[i]; return '<div class="opt' + fcls(m.eq === i) + '"><span>' + nm + '</span><span style="font-variant-numeric:tabular-nums">◄ ' + (v > 0 ? '+' + v : v) + ' ►</span></div>'; }).join('') + '</div></div>';
+  }
+  R.radio = function () {
+    var r = S.radio, m = S.music, name = stationName(r.freq);
+    var presets = r.presets[r.band].map(function (f, i) {
+      var on = f != null && Math.abs(f - r.freq) < 0.05;
+      return '<div class="card' + (on ? ' f' : '') + '" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:12px">' + kb(i + 1) +
+        '<span style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums">' + (f == null ? '—' : fmtF(f).replace(' MHz', '')) + '</span><span style="font-size:11px;color:var(--sub)">' + (f == null ? 'празно' : (stationName(f) || '&nbsp;')) + '</span></div>';
+    }).join('');
+    var bars = '<div style="display:flex;gap:3px;align-items:flex-end;height:22px">' + [1, 2, 3, 4, 5].map(function (i) { return '<i style="display:block;width:6px;height:' + (6 + i * 3) + 'px;border-radius:2px;background:' + (i <= (name ? 4 : 1) ? 'var(--ok)' : '#2A3442') + '"></i>'; }).join('') + '</div>';
+    var html = '<section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px">' +
+      '<div class="card" style="flex:1;display:flex;align-items:center;gap:22px;padding:18px 22px">' +
+      '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:110px;height:110px;border-radius:16px;background:#1A202A;flex:none"><span style="font-size:30px;font-weight:700;color:var(--accent)">FM</span><span style="font-size:15px;color:var(--sub);font-weight:600">' + BANDS[r.band] + '</span></div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:54px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums">' + fmtF(r.freq).replace(' MHz', '') + '<span class="unit" style="font-size:20px"> MHz</span></span>' +
+      '<span style="font-size:24px;font-weight:600">' + (name || 'няма станция') + (m.playing ? '' : ' · <span style="color:var(--warn)">пауза</span>') + '</span>' +
+      '<span style="font-size:14px;color:var(--sub)">' + (name ? 'RDS: примерен текст от станцията' : 'Търсете с ◄◄ ►► или въртете копчето') + '</span></div>' +
+      '<div style="margin-left:auto;align-self:flex-start;display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span style="font-size:13px;color:var(--sub)">Сигнал</span>' + bars + '</div></div>' +
+      '<div style="display:flex;gap:8px">' + presets + '</div></section>';
+    if (m.list !== null) {
+      var start = clamp(m.list - 2, 0, STATIONS.length - 6);
+      html += '<div class="modal" style="top:0;bottom:0"><div class="sheet"><h3>Станции</h3>' + STATIONS.slice(start, start + 6).map(function (st, j) {
+        var i = start + j;
+        return '<div class="opt' + fcls(m.list === i) + '"><span>' + st.n + '</span><span style="font-size:15px;color:var(--sub);font-variant-numeric:tabular-nums">' + (Math.abs(st.f - r.freq) < 0.05 ? '♪ ' : '') + fmtF(st.f) + '</span></div>';
+      }).join('') + '</div></div>';
+    }
+    var h = m.list !== null ? [kb('▲▼') + ' ' + kb('↻') + ' избор', kb('OK') + ' слушай', kb('ESC') + ' затвори']
+      : [kb('◄◄ ►►') + ' търсене', kb('↻') + ' ' + kb('◄►') + ' ±0,1 MHz', kb('1–6') + ' станция, задръж: запиши', kb('BAND') + ' FM1–3', kb('LIST') + ' списък'];
+    return { body: html, hint: hint(h) };
+  };
+
   R.music = function () {
+    if (isRadio()) { if (S.music.eq === null) return R.radio(); var keep = S.music.eq; S.music.eq = null; var under = R.radio(); S.music.eq = keep; return R.music.eqOnly(under.body); }
     var m = S.music, tr = TRACKS[m.track];
     var pct = Math.round(m.pos / tr.len * 100);
     var html = '<section class="card" style="width:230px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--accent)"><svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></section>' +
@@ -504,10 +558,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     if (m.list !== null) {
       html += '<div class="modal" style="top:0;bottom:0"><div class="sheet"><h3>Списък с песни</h3>' + TRACKS.map(function (t, i) { return '<div class="opt' + fcls(m.list === i) + '"><span>' + t.t + '</span><span style="font-size:14px;color:var(--sub)">' + (i === m.track ? '♪ ' : '') + mmss(t.len) + '</span></div>'; }).join('') + '</div></div>';
     }
-    if (m.eq !== null) {
-      var names = ['Бас', 'Средни', 'Високи'];
-      html += '<div class="modal" style="top:0;bottom:0"><div class="sheet"><h3>Еквалайзер</h3>' + names.map(function (nm, i) { var v = m.eqv[i]; return '<div class="opt' + fcls(m.eq === i) + '"><span>' + nm + '</span><span style="font-variant-numeric:tabular-nums">◄ ' + (v > 0 ? '+' + v : v) + ' ►</span></div>'; }).join('') + '</div></div>';
-    }
+    if (m.eq !== null) return R.music.eqOnly(html);
     var h = m.list !== null ? [kb('▲▼') + ' ' + kb('↻') + ' избор', kb('OK') + ' пусни', kb('ESC') + ' затвори']
       : m.eq !== null ? [kb('▲▼') + ' лента', kb('◄►') + ' стойност', kb('ESC') + ' затвори']
       : [kb('OK') + ' пауза/пусни', kb('◄►') + ' песен', kb('LIST') + ' списък', kb('SOURCE') + ' източник', kb('1–6') + ' плейлисти'];
@@ -601,6 +652,10 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     return { full: true, body: html, hint: hint(h) };
   };
 
+  R.music.eqOnly = function (html) {
+    return { body: html + eqOverlay(), hint: hint([kb('▲▼') + ' лента', kb('◄►') + ' стойност', kb('ESC') + ' затвори']) };
+  };
+
   /* ---------------- rendering ---------------- */
   function callPill() {
     if (!S.call || S.call.state !== 'active') return '<span></span>';
@@ -621,7 +676,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
       html += '<div class="ring"><span style="font-size:16px;color:var(--sub)">Входящо обаждане</span><span style="font-size:40px;font-weight:700">' + S.call.name + '</span><span style="font-size:16px;color:var(--sub)">' + kb('<span style="color:var(--ok)">Зелен</span>') + ' приеми · ' + kb('<span style="color:var(--bad)">Червен</span>') + ' откажи</span></div>';
     }
     // on the parking screens the window moves aside so it never hides the sensor zones
-    var popPos = scr === 'parking' ? ' style="left:295px;top:110px;bottom:auto"' : scr === 'pdc' ? ' style="left:auto;right:14px;transform:none"' : '';
+    var popPos = scr === 'parking' ? ' style="left:295px;top:110px;bottom:auto"' : scr === 'pdc' ? ' style="left:auto;right:14px;transform:none"' : scr === 'music' ? ' style="top:70px;bottom:auto"' : '';
     if (S.pop && Date.now() < S.pop.until) html += '<div class="pop"' + popPos + '>' + S.pop.html + '</div>';
     if (S.dark === 2) html += '<div class="off">Екранът е изключен · натиснете бутон</div>';
     screen.innerHTML = html;
@@ -688,8 +743,30 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     } else if (k === 'esc') go('main');
     S.convs[S.f.messages].unread = false;
   };
+  H.radio = function (k) {
+    var r = S.radio, m = S.music;
+    if (m.list !== null) {
+      if (k === 'up' || k === 'rotl') m.list = clamp(m.list - 1, 0, STATIONS.length - 1);
+      else if (k === 'down' || k === 'rotr') m.list = clamp(m.list + 1, 0, STATIONS.length - 1);
+      else if (k === 'ok') { r.freq = STATIONS[m.list].f; m.playing = true; m.list = null; }
+      else if (k === 'esc' || k === 'list') m.list = null;
+      return;
+    }
+    if (k === 'ok') m.playing = !m.playing;
+    else if (k === 'left' || k === 'rotl') r.freq = tune(r.freq - 0.1);
+    else if (k === 'right' || k === 'rotr') r.freq = tune(r.freq + 0.1);
+    else if (/^d[1-6]$/.test(k)) {
+      var f = r.presets[r.band][+k.slice(1) - 1];
+      if (f == null) toast('Бутон ' + k.slice(1) + ' е празен. Задръжте го, за да запишете станцията.', 3000);
+      else { r.freq = f; m.playing = true; }
+    } else if (/^save[1-6]$/.test(k)) {
+      r.presets[r.band][+k.slice(4) - 1] = r.freq;
+      toast(radioLabel() + ' е записана на бутон ' + k.slice(4) + ' (' + BANDS[r.band] + ')', 3000);
+    } else if (k === 'esc') go('main');
+  };
   H.music = function (k) {
     var m = S.music;
+    if (m.eq === null && isRadio()) { H.radio(k); return; }
     if (m.list !== null) {
       if (k === 'up' || k === 'rotl') m.list = clamp(m.list - 1, 0, TRACKS.length - 1);
       else if (k === 'down' || k === 'rotr') m.list = clamp(m.list + 1, 0, TRACKS.length - 1);
@@ -791,12 +868,16 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
       case 'clim': go('clim'); S.pop = null; break;
       case 'msgs': go('messages'); break;
       case 'trip': if (S.screen === 'vehicle') S.vehicle.tab = (S.vehicle.tab + 1) % 3; else go('vehicle'); break;
-      case 'band': { var p = S.prev; S.prev = S.screen; S.screen = p; break; }
+      case 'band':
+        // BAND opens the radio; pressed again on the radio it switches FM1 / FM2 / FM3
+        if (S.screen === 'music' && isRadio()) { S.radio.band = (S.radio.band + 1) % BANDS.length; }
+        else { S.music.src = 0; S.music.playing = true; S.music.list = null; go('music'); }
+        break;
       case 'dark': S.dark = (S.dark + 1) % 3; if (S.dark === 1) toast('Нощен режим'); break;
       case 'sos': toast('SOS: задържане 3 секунди звъни на 112 (в симулатора не звъни)', 3000); break;
-      case 'source': S.music.src = (S.music.src + 1) % SOURCES.length; toast('Източник: ' + SOURCES[S.music.src]); break;
-      case 'prev': changeTrack(-1); break;
-      case 'next': changeTrack(1); break;
+      case 'source': S.music.src = (S.music.src + 1) % SOURCES.length; S.music.list = null; if (S.screen !== 'music') pop('Източник', isRadio() ? 'FM радио · ' + radioLabel() : SOURCES[S.music.src], null, isRadio() ? ICON.radio : ICON.vol); break;
+      case 'prev': if (isRadio()) seek(-1); else changeTrack(-1); break;
+      case 'next': if (isRadio()) seek(1); else changeTrack(1); break;
       case 'eq': go('music'); S.music.list = null; S.music.eq = 0; break;
       case 'ta': { var c = S.convs.filter(function (x) { return x.msgs.some(function (m) { return !m.me; }); })[0]; if (S.screen === 'messages') c = S.convs[S.f.messages]; readConv(c); break; }
       case 'green':
@@ -805,9 +886,9 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
         else go('phone');
         break;
       case 'list':
-        if (S.screen === 'music') S.music.list = S.music.list === null ? S.music.track : null;
+        if (S.screen === 'music') S.music.list = S.music.list !== null ? null : isRadio() ? Math.max(0, STATIONS.findIndex(function (x) { return Math.abs(x.f - S.radio.freq) < 0.05; })) : S.music.track;
         else if (S.screen === 'phone') H.phone('list');
-        else { go('music'); S.music.list = S.music.track; }
+        else { go('music'); S.music.list = isRadio() ? 0 : S.music.track; }
         break;
       default:
         if (H[S.screen]) H[S.screen](k);
@@ -875,9 +956,19 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     el.addEventListener('pointercancel', function () { drag = null; });
     el.addEventListener('wheel', function (ev) { ev.preventDefault(); turn(id, ev.deltaY < 0 ? e.wheelUp : -e.wheelUp); }, { passive: false });
   });
+  var holdTimer = null, holdFired = false;
+  pad.addEventListener('pointerdown', function (ev) {
+    var b = ev.target.closest('[data-k]');
+    holdFired = false;
+    if (!b) return;
+    var k = b.getAttribute('data-k');
+    if (/^d[1-6]$/.test(k)) holdTimer = setTimeout(function () { holdFired = true; press('save' + k.slice(1)); }, 700);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { pad.addEventListener(t, function () { clearTimeout(holdTimer); }); });
   pad.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-k]');
     if (!b) return;
+    if (holdFired) { holdFired = false; return; }
     // encoders handle mouse and touch themselves; a keyboard click (detail 0) still counts as a press
     if (b.hasAttribute('data-enc') && ev.detail !== 0) return;
     input(b.getAttribute('data-k'));
@@ -950,6 +1041,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
   };
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.shiftKey && /^Digit[1-6]$/.test(e.code)) { e.preventDefault(); press('save' + e.code.slice(5)); return; }
     var key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (key === 'r') { setReverse(!S.reverse); e.preventDefault(); return; }
     if (key === 'v') { setDriving(!S.driving); e.preventDefault(); return; }
@@ -975,7 +1067,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 
   setInterval(function () {
     var m = S.music;
-    if (m.playing) {
+    if (m.playing && !isRadio()) {
       m.pos += 1;
       if (m.pos >= TRACKS[m.track].len) setTrack(m.track + 1);
     }
