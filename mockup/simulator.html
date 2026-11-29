@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RT3 симулатор</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: car screen on top, RT3 keypad below, simulator switches between them. Dark-only: it imitates a car display at night. */
+:root{
+  --bg:#06080B; --panel:#0F1319; --line:#1E2530; --fg:#E8ECF2; --sub:#AEB7C4; --muted:#8B95A5;
+  --accent:#4FB8FF; --ok:#3DD68C; --warn:#FFB86B; --bad:#FF5A5F;
+  --face:#3B4048; --key:#16191E; --keyfn:#7CCBFF;
+  --s-bg:#0B0E13; --s-bar:#07090D; --s-card:#141922; --s-focus:#16283A;
+  --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
+.wrap{max-width:1220px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));display:flex;flex-direction:column;gap:16px}
+.intro h1{margin:0 0 6px;font-size:24px;text-wrap:balance}
+.intro p{margin:0;color:var(--sub);font-size:14px;line-height:1.5;max-width:70ch}
+.screen-box{position:relative;width:100%;max-width:800px;margin:0 auto;border-radius:10px;overflow:hidden;outline:6px solid #000;background:#000}
+.sim{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sim button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 13px var(--font);cursor:pointer}
+.sim button[aria-pressed="true"]{background:#2A1E10;border-color:var(--warn);color:var(--warn)}
+.sim button:focus-visible,.k:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pad-box{position:relative;width:100%;max-width:1180px;margin:0 auto}
+.help{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:14px;color:var(--sub)}
+.help summary{cursor:pointer;color:var(--fg);font-weight:600}
+.help-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 18px;margin-top:10px}
+.help code{display:inline-block;min-width:28px;padding:1px 6px;margin-right:6px;border-radius:5px;background:#1F2630;color:var(--fg);font:600 12px var(--font);text-align:center}
+
+/* ---------- car screen (fixed 800x480, scaled to fit) ---------- */
+.screen{position:absolute;left:0;top:0;width:800px;height:480px;transform-origin:0 0;display:flex;flex-direction:column;background:var(--s-bg);color:var(--fg);font-family:var(--font);overflow:hidden;user-select:none}
+.screen.night{filter:brightness(.5)}
+.s-head{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px;background:var(--s-bar);border-bottom:1px solid #161B24}
+.s-head h2{margin:0;font-size:18px;font-weight:600;white-space:nowrap}
+.s-stat{display:flex;align-items:center;gap:14px;font-size:15px;color:var(--sub);white-space:nowrap}
+.s-time{font-size:18px;font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums}
+.callpill{padding:4px 12px;border-radius:12px;background:#123222;color:var(--ok);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.s-main{flex:1;min-height:0;position:relative;padding:14px;display:flex;gap:12px}
+.s-main.full{padding:0}
+.s-foot{height:36px;flex:none;display:flex;align-items:center;gap:16px;padding:0 18px;background:var(--s-bar);border-top:1px solid #161B24;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden}
+.kb{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 6px;border-radius:5px;background:#1F2630;color:var(--fg);font-size:12px;font-weight:700}
+.card{background:var(--s-card);border:1px solid var(--line);border-radius:16px}
+.f{background:var(--s-focus)!important;box-shadow:0 0 0 3px var(--accent);border-color:var(--accent)!important}
+.grid3{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;justify-content:space-between;padding:16px 18px;border-radius:16px;background:var(--s-card);border:1px solid var(--line)}
+.tile-top{display:flex;justify-content:space-between;align-items:flex-start}
+.tile b{display:block;font-size:22px;font-weight:700}
+.tile small{display:block;margin-top:4px;font-size:15px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list{display:flex;flex-direction:column;gap:4px;padding:10px;overflow:hidden}
+.list h3{margin:2px 6px 4px;font-size:14px;font-weight:600;color:var(--sub)}
+.row{display:flex;align-items:center;gap:12px;min-height:52px;padding:4px 10px;border-radius:12px;border:1px solid transparent}
+.row .nm{font-size:18px;font-weight:600}
+.row .sb{font-size:13px;color:var(--sub)}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.av{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;flex:none}
+.dot{width:10px;height:10px;border-radius:5px;background:var(--accent);flex:none}
+.toast{position:absolute;left:50%;bottom:50px;transform:translateX(-50%);max-width:740px;padding:10px 18px;border-radius:12px;background:rgba(20,25,34,.97);border:1px solid #2A3442;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:6}
+.volbar{display:inline-block;width:160px;height:8px;margin-left:12px;border-radius:4px;background:#2A3442;vertical-align:middle;overflow:hidden}
+.volbar i{display:block;height:8px;background:var(--accent)}
+.modal{position:absolute;left:0;right:0;top:44px;bottom:36px;background:rgba(7,9,13,.78);display:flex;align-items:center;justify-content:center;z-index:4}
+.sheet{width:440px;padding:16px;border-radius:18px;background:var(--s-card);border:1px solid #2A3442;display:flex;flex-direction:column;gap:6px}
+.sheet h3{margin:0 0 6px 4px;font-size:16px;color:var(--sub);font-weight:600}
+.opt{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-radius:12px;font-size:18px;font-weight:600;border:1px solid transparent}
+.sw{position:relative;width:56px;height:32px;border-radius:16px;background:#2F3A49;flex:none}
+.sw i{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:12px;background:var(--sub)}
+.sw.on{background:var(--accent)}
+.sw.on i{left:28px;background:#07090D}
+.off{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;color:#3A4250;font-size:15px;z-index:8}
+.ring{position:absolute;inset:0;background:rgba(7,9,13,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:7}
+.big{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
+.unit{font-size:16px;color:var(--sub);font-weight:500}
+.bar{height:5px;border-radius:3px;background:#252E3B}
+.bar i{display:block;height:5px;border-radius:3px}
+.tabs{display:flex;gap:6px}
+.tab{padding:8px 16px;border-radius:10px;background:var(--s-card);font-size:15px;font-weight:600;color:var(--sub);border:1px solid transparent}
+.tab.sel{color:var(--fg)}
+.glass{background:rgba(11,14,19,.94)}
+
+/* ---------- RT3 keypad ---------- */
+.pad{position:absolute;left:0;top:0;width:1180px;transform-origin:0 0;padding:22px 24px;border-radius:24px;background:var(--face);display:flex;flex-direction:column;gap:22px}
+.prow{display:flex;align-items:center;gap:8px}
+.prow.bottom{justify-content:space-between;gap:0}
+.k{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:9px;background:var(--key);color:#F2F4F7;font:700 14px var(--font);box-shadow:inset 0 -3px 0 #000;cursor:pointer;touch-action:manipulation;padding:0}
+.k:hover{background:#20242B}
+.k:active,.k.hit{transform:translateY(2px);box-shadow:inset 0 -1px 0 #000;background:#262B33}
+.fn{font-size:11px;font-weight:600;color:var(--keyfn);white-space:nowrap}
+.cap{display:flex;flex-direction:column;align-items:center;gap:4px}
+.round{border-radius:50%!important}
+.col{display:flex;flex-direction:column;gap:10px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:250px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:244px}
+.dpad{position:relative;width:236px;height:236px;border-radius:118px;background:#2A2E35}
+.dpad .k{position:absolute}
+.rot{position:absolute;width:40px;height:40px;font-size:18px}
+@media (prefers-reduced-motion: reduce){.k:active,.k.hit{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="intro">
+<h1>Симулатор на интерфейса с клавиатура RT3</h1>
+<p>Натискайте бутоните на клавиатурата под екрана. Централното копче се върти със стрелките ↺ ↻ или с колелцето на мишката, а натискането му е OK. На компютър работи и клавиатурата, вижте списъка най-долу. Всички стойности са примерни.</p>
+</div>
+<div class="screen-box" id="screenBox"><div class="screen" id="screen" aria-live="polite"></div></div>
+<div class="sim" role="group" aria-label="Симулация на автомобила">
+<button type="button" id="simRev" aria-pressed="false">Задна скорост (R)</button>
+<button type="button" id="simDrive" aria-pressed="false">В движение (V)</button>
+<button type="button" id="simCall">Входящо обаждане</button>
+<button type="button" id="simMsg">Ново съобщение</button>
+</div>
+<div class="pad-box" id="padBox">
+<div class="pad" id="pad">
+<div class="prow">
+<button type="button" class="k round" data-k="vol-" style="width:36px;height:36px" aria-label="Намали звука">−</button>
+<div class="cap"><button type="button" class="k round" id="volKnob" data-k="volpress" style="width:68px;height:68px;border:4px solid #262A31">VOL</button><span class="fn">Звук · натисни: без звук</span></div>
+<button type="button" class="k round" data-k="vol+" style="width:36px;height:36px;margin-right:12px" aria-label="Увеличи звука">+</button>
+<button type="button" class="k" data-k="source" style="width:110px;height:58px">SOURCE<span class="fn">Източник</span></button>
+<button type="button" class="k" data-k="eq" style="width:110px;height:58px">♫<span class="fn">Еквалайзер</span></button>
+<button type="button" class="k" data-k="prev" style="width:110px;height:58px">◄◄<span class="fn">Предишна</span></button>
+<button type="button" class="k" data-k="list" style="width:110px;height:58px">LIST<span class="fn">Списък</span></button>
+<button type="button" class="k" data-k="next" style="width:110px;height:58px">►►<span class="fn">Следваща</span></button>
+<button type="button" class="k" data-k="band" style="width:110px;height:58px">BAND<span class="fn">Предишен екран</span></button>
+<button type="button" class="k" data-k="ta" style="width:110px;height:58px">TA/PTY<span class="fn">Чети съобщение</span></button>
+<div style="flex:1"></div>
+<div class="cap"><button type="button" class="k round" data-k="eject" style="width:58px;height:58px;font-size:18px" aria-label="Камера">⏏</button><span class="fn">Камера</span></div>
+</div>
+<div class="prow bottom">
+<div class="cap"><button type="button" class="k round" data-k="sos" style="width:54px;height:54px;background:#B3262B;font-size:12px">SOS</button><span class="fn">112</span></div>
+<div class="g2">
+<button type="button" class="k" data-k="audio" style="height:62px">AUDIO<span class="fn">Музика</span></button>
+<button type="button" class="k" data-k="tel" style="height:62px">TEL<span class="fn">Телефон</span></button>
+<button type="button" class="k" data-k="trip" style="height:62px">TRIP<span class="fn">Автомобил</span></button>
+<button type="button" class="k" data-k="nav" style="height:62px">NAV<span class="fn">Навигация</span></button>
+<button type="button" class="k" data-k="clim" style="height:62px">CLIM<span class="fn">Климатик</span></button>
+<button type="button" class="k" data-k="dark" style="height:62px">DARK<span class="fn">Нощен режим</span></button>
+</div>
+<div class="col" style="width:104px">
+<button type="button" class="k" data-k="esc" style="height:62px">ESC<span class="fn">Назад</span></button>
+<button type="button" class="k" data-k="menu" style="height:62px">MENU<span class="fn">Начало</span></button>
+<button type="button" class="k" data-k="c" style="height:62px">C<span class="fn">Изтрий</span></button>
+</div>
+<div class="dpad" id="dpad">
+<button type="button" class="k" data-k="up" style="left:88px;top:8px;width:60px;height:52px;font-size:16px" aria-label="Нагоре">▲</button>
+<button type="button" class="k" data-k="down" style="left:88px;bottom:8px;width:60px;height:52px;font-size:16px" aria-label="Надолу">▼</button>
+<button type="button" class="k" data-k="left" style="left:8px;top:92px;width:52px;height:52px;font-size:16px" aria-label="Наляво">◄</button>
+<button type="button" class="k" data-k="right" style="right:8px;top:92px;width:52px;height:52px;font-size:16px" aria-label="Надясно">►</button>
+<button type="button" class="k round" id="knob" data-k="ok" style="left:68px;top:68px;width:100px;height:100px;border:4px solid #3A3F47;font-size:17px">OK<span class="fn">колелце: върти</span></button>
+<button type="button" class="k round rot" data-k="rotl" style="left:4px;bottom:4px" aria-label="Завърти копчето наляво">↺</button>
+<button type="button" class="k round rot" data-k="rotr" style="right:4px;bottom:4px" aria-label="Завърти копчето надясно">↻</button>
+</div>
+<div class="col" style="width:96px">
+<button type="button" class="k" data-k="green" style="height:62px;color:var(--ok)" aria-label="Зелена слушалка"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span class="fn">Приеми</span></button>
+<button type="button" class="k" data-k="msgs" style="height:62px">︽<span class="fn">Съобщения</span></button>
+<button type="button" class="k" data-k="red" style="height:62px;color:var(--bad)" aria-label="Червена слушалка"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="transform:rotate(135deg)"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span class="fn">Затвори</span></button>
+</div>
+<div class="cap">
+<div class="g3">
+<button type="button" class="k" data-k="d1" style="height:46px">1</button><button type="button" class="k" data-k="d2" style="height:46px">2</button><button type="button" class="k" data-k="d3" style="height:46px">3</button>
+<button type="button" class="k" data-k="d4" style="height:46px">4</button><button type="button" class="k" data-k="d5" style="height:46px">5</button><button type="button" class="k" data-k="d6" style="height:46px">6</button>
+<button type="button" class="k" data-k="d7" style="height:46px">7</button><button type="button" class="k" data-k="d8" style="height:46px">8</button><button type="button" class="k" data-k="d9" style="height:46px">9</button>
+<button type="button" class="k" data-k="star" style="height:46px">*</button><button type="button" class="k" data-k="d0" style="height:46px">0</button><button type="button" class="k" data-k="hash" style="height:46px">#</button>
+</div>
+<span class="fn">Набиране · в Музика 1–6 = любими</span>
+</div>
+</div>
+</div>
+</div>
+<details class="help">
+<summary>Клавиатура на компютъра</summary>
+<div class="help-grid">
+<span><code>↑↓←→</code>стрелки</span>
+<span><code>Enter</code>OK (копчето)</span>
+<span><code>Q</code><code>E</code>върти копчето</span>
+<span><code>Esc</code>ESC, назад</span>
+<span><code>⌫</code>C, изтрий</span>
+<span><code>M</code>MENU</span>
+<span><code>N</code>NAV</span>
+<span><code>A</code>AUDIO</span>
+<span><code>T</code>TEL</span>
+<span><code>I</code>TRIP</span>
+<span><code>K</code>CLIM</span>
+<span><code>D</code>DARK</span>
+<span><code>S</code>SOURCE</span>
+<span><code>L</code>LIST</span>
+<span><code>B</code>BAND</span>
+<span><code>P</code>TA/PTY</span>
+<span><code>,</code><code>.</code>предишна / следваща</span>
+<span><code>+</code><code>−</code>звук</span>
+<span><code>G</code>зелена слушалка</span>
+<span><code>H</code>червена слушалка</span>
+<span><code>Y</code>︽ съобщения</span>
+<span><code>0–9</code>цифри</span>
+<span><code>R</code>задна скорост</span>
+<span><code>V</code>в движение</span>
+</div>
+</details>
+</div>
+<script>
+(function () {
+  'use strict';
+  var screen = document.getElementById('screen');
+  var screenBox = document.getElementById('screenBox');
+  var pad = document.getElementById('pad');
+  var padBox = document.getElementById('padBox');
+
+  var ICON = {
+    nav: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 22 2l-9 19-2-8z"/></svg>',
+    music: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    phone: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+    msg: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    car: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16v-3.5L5.2 7.4A2 2 0 0 1 7 6.2h10a2 2 0 0 1 1.8 1.2L21 12.5V16a1 1 0 0 1-1 1h-1M5 17H4a1 1 0 0 1-1-1M9 17h6M3 12.5h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+    set: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
+    bt: '<svg role="img" aria-label="Bluetooth" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4FB8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>',
+    turn: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#07090D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21v-9a4 4 0 0 1 4-4h9M15 4l4 4-4 4"/></svg>'
+  };
+
+  var TRACKS = [
+    { t: 'Утринна магистрала', a: 'Изпълнител 1', len: 221 },
+    { t: 'Нощен град', a: 'Изпълнител 2', len: 198 },
+    { t: 'По крайбрежието', a: 'Изпълнител 3', len: 246 },
+    { t: 'Стара пътека', a: 'Изпълнител 1', len: 187 },
+    { t: 'Синя линия', a: 'Изпълнител 4', len: 233 }
+  ];
+  var SOURCES = ['Bluetooth · Моят телефон', 'USB', 'Android Auto'];
+  var PLAYLISTS = ['За път', 'Спокойни', 'Любими', 'Нови', 'Подкасти', 'Радио запис'];
+  var RECENT = [
+    { n: 'Мария', k: 'Входящо', t: '14:05', bg: '#3A2A1C', fg: '#FFC48A' },
+    { n: 'Иван', k: 'Изходящо', t: '12:40', bg: '#1F3547', fg: '#8ACFFF' },
+    { n: 'Офис', k: 'Пропуснато', t: '10:12', bg: '#1E3A2C', fg: '#8BE3B5' },
+    { n: 'Автосервиз', k: 'Изходящо', t: 'вчера', bg: '#2E2340', fg: '#C9B1FF' },
+    { n: 'Петър', k: 'Входящо', t: 'вчера', bg: '#1F3547', fg: '#8ACFFF' }
+  ];
+  var CONTACTS = [
+    { n: 'Автосервиз', k: '0899 111 222', bg: '#2E2340', fg: '#C9B1FF' },
+    { n: 'Иван', k: '0877 654 321', bg: '#1F3547', fg: '#8ACFFF' },
+    { n: 'Мария', k: '0888 123 456', bg: '#3A2A1C', fg: '#FFC48A' },
+    { n: 'Офис', k: '02 987 6543', bg: '#1E3A2C', fg: '#8BE3B5' },
+    { n: 'Петър', k: '0886 333 444', bg: '#1F3547', fg: '#8ACFFF' }
+  ];
+  var QUICK = ['Шофирам, ще се обадя по-късно.', 'Идвам след 10 минути.', 'Добре, разбрах.'];
+  var SETTINGS = [
+    { name: 'Осветление', items: [
+      { id: 'comingHome', l: 'Coming home', d: 'фаровете светят след заключване' },
+      { id: 'comingTime', l: 'Продължителност', d: 'колко дълго светят', o: ['30 с', '60 с', '90 с'] },
+      { id: 'drl', l: 'Дневни светлини', d: 'при запалване' },
+      { id: 'ambient', l: 'Амбиентно осветление', d: 'цвят в салона', o: ['Бяло', 'Синьо', 'Кехлибар'] } ] },
+    { name: 'Врати и ключалки', items: [
+      { id: 'autoLock', l: 'Заключване при потегляне', d: 'над 15 км/ч' },
+      { id: 'driverOnly', l: 'Само шофьорската врата', d: 'второ натискане отключва всички' },
+      { id: 'lockBeep', l: 'Сигнал при заключване', d: 'кратък звук и мигачи' } ] },
+    { name: 'Огледала и чистачки', items: [
+      { id: 'foldMirrors', l: 'Прибиране на огледалата', d: 'при заключване' },
+      { id: 'tiltMirror', l: 'Накланяне на дясното огледало', d: 'на задна скорост' },
+      { id: 'autoWipers', l: 'Автоматични чистачки', d: 'сензор за дъжд' } ] },
+    { name: 'Дисплей', items: [
+      { id: 'brightness', l: 'Яркост', d: 'според светлината навън', o: ['Авто', 'Ден', 'Нощ'] },
+      { id: 'units', l: 'Мерни единици', d: 'разстояние и скорост', o: ['км', 'мили'] },
+      { id: 'clock', l: 'Часовник', d: 'формат на часа', o: ['24 ч', '12 ч'] } ] },
+    { name: 'Връзки', items: [
+      { id: 'bt', l: 'Bluetooth', d: 'хендсфри, музика, SMS' },
+      { id: 'wifi', l: 'Wi-Fi', d: 'Android Auto / CarPlay' },
+      { id: 'autoConnect', l: 'Автоматично свързване', d: 'с последния телефон' },
+      { id: 'readAloud', l: 'Четене на съобщения', d: 'на глас в движение' } ] }
+  ];
+  var ZOOMS = [{ s: 0.6, m: '500 м' }, { s: 0.8, m: '300 м' }, { s: 1, m: '200 м' }, { s: 1.4, m: '100 м' }, { s: 2, m: '50 м' }];
+  var TITLES = { main: 'Начало', nav: 'Навигация', phone: 'Телефон', messages: 'Съобщения', music: 'Музика', vehicle: 'Автомобил', settings: 'Настройки', clim: 'Климатик', parking: 'Задна скорост' };
+
+  var S = {
+    screen: 'main', prev: 'main',
+    f: { main: 0, phone: 1, messages: 0 },
+    nav: { zoom: 2, px: 0, py: 0, route: true, voice: true, menu: null },
+    phone: { number: '', mode: 'recent' },
+    call: null,
+    convs: [
+      { n: 'Мария', unread: true, msgs: [{ t: 'Тръгна ли вече?', me: false, at: '14:02' }, { t: 'Да, ще съм там след половин час.', me: true, at: '14:05' }, { t: 'Ще купиш ли хляб на връщане?', me: false, at: '14:21' }] },
+      { n: 'Иван', unread: true, msgs: [{ t: 'Срещата се мести за 16:00.', me: false, at: '13:47' }] },
+      { n: 'Офис', unread: false, msgs: [{ t: 'Документите са готови за подпис.', me: false, at: '11:30' }] },
+      { n: 'Автосервиз', unread: false, msgs: [{ t: 'Колата ви е готова, може да я вземете утре след 9:00.', me: false, at: 'вчера' }] }
+    ],
+    music: { track: 0, playing: true, pos: 84, src: 0, list: null, eq: null, eqv: [0, 0, 0] },
+    vehicle: { tab: 0, trip: { km: 128, time: '1:52', avg: 68, cons: '6,8', fuel: '8,7', max: 112 } },
+    set: { level: 'cat', cat: 0, item: 0, v: { comingHome: true, comingTime: 1, drl: true, ambient: 1, autoLock: true, driverOnly: false, lockBeep: true, foldMirrors: true, tiltMirror: true, autoWipers: true, brightness: 0, units: 0, clock: 0, bt: true, wifi: true, autoConnect: true, readAloud: true } },
+    reverse: false, camManual: false, camView: 0, traj: true, beepMuted: false,
+    driving: false, dark: 0, volume: 12, muted: false, toast: null
+  };
+
+  function kb(t) { return '<span class="kb">' + t + '</span>'; }
+  function hint(parts) { return parts.map(function (p) { return '<span>' + p + '</span>'; }).join(''); }
+  function fcls(on) { return on ? ' f' : ''; }
+  function clock() { var d = new Date(); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function mmss(sec) { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+  function toast(text, ms) { S.toast = { text: text, until: Date.now() + (ms || 2200) }; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function unreadCount() { return S.convs.filter(function (c) { return c.unread; }).length; }
+  function speak(text) {
+    try {
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'bg-BG';
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* speech is optional */ }
+  }
+  function go(scr) { if (scr !== S.screen) { S.prev = S.screen; S.screen = scr; } }
+
+  /* ---------------- screens ---------------- */
+  var R = {};
+
+  R.main = function () {
+    var u = unreadCount();
+    var tiles = [
+      { t: 'Навигация', i: ICON.nav, k: 'NAV', s: S.nav.route ? '350 м · надясно' : 'Няма маршрут' },
+      { t: 'Музика', i: ICON.music, k: 'AUDIO', s: TRACKS[S.music.track].t + (S.music.playing ? '' : ' · пауза') },
+      { t: 'Телефон', i: ICON.phone, k: 'TEL', s: S.call && S.call.state === 'active' ? 'Разговор с ' + S.call.name : 'Моят телефон · свързан', c: 'var(--ok)' },
+      { t: 'Съобщения', i: ICON.msg, k: '︽', s: u ? u + ' нови' : 'Няма нови', c: u ? 'var(--accent)' : '' },
+      { t: 'Автомобил', i: ICON.car, k: 'TRIP', s: 'Запас 420 км · 1 гума', c: 'var(--warn)' },
+      { t: 'Настройки', i: ICON.set, k: '', s: 'Светлини, врати, дисплей' }
+    ];
+    var html = '<div class="grid3">' + tiles.map(function (t, i) {
+      var on = S.f.main === i;
+      return '<div class="tile' + fcls(on) + '"><div class="tile-top" style="color:' + (on ? 'var(--accent)' : '#C5CDD8') + '">' + t.i + (t.k ? kb(t.k) : '') + '</div><div><b>' + t.t + '</b><small' + (t.c ? ' style="color:' + t.c + '"' : '') + '>' + t.s + '</small></div></div>';
+    }).join('') + '</div>';
+    return { body: html, hint: hint([kb('▲▼◄►') + ' ' + kb('↻') + ' избор', kb('OK') + ' отвори', 'или директно с ' + kb('NAV') + ' ' + kb('AUDIO') + ' ' + kb('TEL') + ' ' + kb('TRIP') + ' ' + kb('CLIM')]) };
+  };
+
+  R.nav = function () {
+    var z = ZOOMS[S.nav.zoom], n = S.nav;
+    var tr = 'translate(' + (470 + n.px) + ' ' + (330 + n.py) + ') scale(' + z.s + ') translate(-470 -330)';
+    var route = n.route ? '<path d="M470 400V180H640V70H800" stroke="#4FB8FF" stroke-width="9" fill="none" stroke-linejoin="round"/><circle cx="770" cy="70" r="10" fill="#E8ECF2"/><circle cx="770" cy="70" r="4" fill="#4FB8FF"/>' : '';
+    var html = '<svg width="100%" height="100%" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0"><rect width="800" height="400" fill="#111720"/><g transform="' + tr + '">' +
+      '<rect x="-800" y="-600" width="2400" height="1600" fill="#111720"/>' +
+      '<path d="M560 0C600 70 700 90 800 80S1000 60 1200 90" stroke="#15283A" stroke-width="34" fill="none"/><rect x="500" y="200" width="110" height="70" rx="6" fill="#13241C"/><rect x="140" y="90" width="120" height="70" rx="6" fill="#13241C"/>' +
+      '<g stroke="#1F2732" stroke-width="12" fill="none"><path d="M-400 -40H1200M-400 70H1200M-400 180H1200M-400 300H1200M-400 420H1200M-400 540H1200M-60 -400V900M120 -400V900M300 -400V900M470 -400V900M640 -400V900M810 -400V900M980 -400V900"/></g>' +
+      '<path d="M-120 490 460 0 700 -200" stroke="#262F3C" stroke-width="18" fill="none"/>' + route +
+      '<circle cx="470" cy="330" r="' + (17 / z.s) + '" fill="#4FB8FF"/></g><g transform="translate(' + (470 + n.px) + ' ' + (330 + n.py) + ')"><path d="M0 -12l9 19-9-5-9 5z" fill="#07090D"/></g></svg>';
+    if (n.route) {
+      html += '<div class="glass" style="position:absolute;left:14px;top:14px;width:260px;display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:16px"><div style="display:flex;gap:14px;align-items:center"><div style="width:58px;height:58px;flex:none;border-radius:14px;background:#4FB8FF;display:flex;align-items:center;justify-content:center">' + ICON.turn + '</div><div style="display:flex;flex-direction:column"><span style="font-size:34px;font-weight:700;line-height:1.1">350 м</span><span style="font-size:16px;color:#C5CDD8">надясно</span></div></div><span style="font-size:17px;font-weight:600">бул. „Цариградско шосе“</span></div>';
+      html += '<div class="glass" style="position:absolute;right:14px;bottom:14px;display:flex;gap:22px;padding:10px 18px;border-radius:14px"><div style="display:flex;flex-direction:column"><span style="font-size:24px;font-weight:700">14:58</span><span style="font-size:12px;color:var(--sub)">пристигане</span></div><div style="display:flex;flex-direction:column"><span style="font-size:24px;font-weight:700">26 мин</span><span style="font-size:12px;color:var(--sub)">остават</span></div><div style="display:flex;flex-direction:column"><span style="font-size:24px;font-weight:700">18 км</span><span style="font-size:12px;color:var(--sub)">разстояние</span></div></div>';
+    } else {
+      html += '<div class="glass" style="position:absolute;left:14px;top:14px;padding:14px 16px;border-radius:16px;font-size:17px;font-weight:600">Няма активен маршрут<div style="font-size:14px;font-weight:400;color:var(--sub);margin-top:4px">' + kb('OK') + ' меню на навигацията</div></div>';
+    }
+    html += '<div class="glass" style="position:absolute;right:14px;top:14px;padding:8px 12px;border-radius:10px;font-size:14px;font-weight:600">Мащаб ' + z.m + (n.voice ? '' : ' · <span style="color:var(--warn)">без глас</span>') + '</div>';
+    html += '<div role="img" aria-label="Ограничение 50 км/ч" style="position:absolute;left:14px;bottom:14px;width:64px;height:64px;border-radius:32px;background:#fff;border:6px solid #E5383B;display:flex;align-items:center;justify-content:center;color:#111;font-size:24px;font-weight:700">50</div><div class="glass" style="position:absolute;left:88px;bottom:14px;height:64px;padding:0 14px;border-radius:14px;display:flex;flex-direction:column;justify-content:center"><span style="font-size:26px;font-weight:700;line-height:1.1">' + (S.driving ? '46' : '0') + '</span><span style="font-size:12px;color:var(--sub)">км/ч</span></div>';
+    if (n.menu !== null) {
+      var opts = navMenu();
+      html += '<div class="modal" style="top:0;bottom:0"><div class="sheet"><h3>Меню на навигацията</h3>' + opts.map(function (o, i) { return '<div class="opt' + fcls(n.menu === i) + '">' + o + '</div>'; }).join('') + '</div></div>';
+    }
+    return { full: true, body: html, hint: n.menu !== null ? hint([kb('▲▼') + ' избор', kb('OK') + ' потвърди', kb('ESC') + ' затвори']) : hint([kb('↻') + ' мащаб', kb('▲▼◄►') + ' местене', kb('C') + ' центрирай', kb('OK') + ' меню', kb('ESC') + ' назад']) };
+  };
+  function navMenu() { return [S.nav.route ? 'Край на маршрута' : 'Маршрут до „Работа“', S.nav.voice ? 'Изключи гласа' : 'Включи гласа', 'Затвори']; }
+
+  R.phone = function () {
+    var list = S.phone.mode === 'recent' ? RECENT : CONTACTS;
+    var f = S.f.phone;
+    var rows = list.map(function (r, i) {
+      var miss = r.k === 'Пропуснато';
+      return '<div class="row' + fcls(f === i) + '"><span class="av" style="background:' + r.bg + ';color:' + r.fg + '">' + r.n[0] + '</span><span class="grow"><span class="nm">' + r.n + '</span><span class="sb"' + (miss ? ' style="color:#FF8A8E"' : '') + '>' + r.k + '</span></span><span class="sb" style="font-size:14px">' + (r.t || '') + '</span></div>';
+    }).join('');
+    var target = S.phone.number ? S.phone.number : list[f].n;
+    var html = '<section class="card list" style="width:450px;flex:none"><h3>' + (S.phone.mode === 'recent' ? 'Последни обаждания' : 'Контакти') + '</h3>' + rows + '</section>' +
+      '<section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px"><div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:var(--ok)"></span><span style="font-size:18px;font-weight:600">Моят телефон</span></div><span style="font-size:14px;color:var(--sub)">Bluetooth хендсфри · батерия 78 %</span></div>' +
+      '<div class="card" style="flex:1;padding:14px 16px;display:flex;flex-direction:column;gap:10px"><span style="font-size:14px;color:var(--sub)">Набиране с цифрите на RT3</span><span style="font-size:30px;font-weight:700;letter-spacing:.04em;min-height:38px;font-variant-numeric:tabular-nums">' + (S.phone.number || '<span style="color:#56606E">—</span>') + '</span>' +
+      '<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#C5CDD8"><span>' + kb('<span style="color:var(--ok)">Зелен</span>') + ' обаждане до ' + target + '</span><span>' + kb('LIST') + ' ' + (S.phone.mode === 'recent' ? 'контакти' : 'последни обаждания') + '</span></div></div></section>';
+    return { body: html, hint: hint([kb('▲▼') + ' ' + kb('↻') + ' избор', kb('0–9') + ' набиране', kb('C') + ' изтрий', kb('ESC') + ' назад']) };
+  };
+
+  R.messages = function () {
+    var f = S.f.messages, c = S.convs[f];
+    var rows = S.convs.map(function (cv, i) {
+      var last = cv.msgs[cv.msgs.length - 1];
+      return '<div class="row' + fcls(f === i) + '" style="flex-direction:column;align-items:stretch;gap:2px;padding:8px 12px"><span style="display:flex;justify-content:space-between;align-items:center"><span class="nm">' + cv.n + '</span>' + (cv.unread ? '<span class="dot"></span>' : '') + '</span><span class="sb" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + last.at + ' · ' + last.t + '</span></div>';
+    }).join('');
+    var lastIn = c.msgs.filter(function (m) { return !m.me; }).pop() || c.msgs[c.msgs.length - 1];
+    var mine = c.msgs.length && c.msgs[c.msgs.length - 1].me ? c.msgs[c.msgs.length - 1] : null;
+    var text = S.driving
+      ? '<div style="display:flex;flex-direction:column;gap:6px;color:#C5CDD8"><span style="font-size:20px;font-weight:600">Текстът е скрит в движение</span><span style="font-size:15px;color:var(--sub)">Натиснете ' + kb('OK') + ' или ' + kb('TA/PTY') + ', за да го чуете.</span></div>'
+      : '<p style="margin:0;font-size:24px;font-weight:500;line-height:1.35">' + lastIn.t + '</p>' + (mine ? '<p style="margin:0;align-self:flex-end;max-width:80%;padding:8px 12px;border-radius:12px;background:#4FB8FF;color:#07090D;font-size:16px;font-weight:600">' + mine.t + '</p>' : '');
+    var html = '<section class="card list" style="width:280px;flex:none">' + rows + '</section>' +
+      '<section class="card" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;padding:16px 18px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:20px;font-weight:700">' + c.n + '</span><span style="font-size:14px;color:var(--sub)">' + lastIn.at + '</span></div>' + text +
+      '<div style="margin-top:auto;display:flex;flex-direction:column;gap:7px"><span style="font-size:13px;color:var(--sub)">Бърз отговор с цифра:</span>' + QUICK.map(function (q, i) { return '<div style="display:flex;align-items:center;gap:10px;font-size:16px">' + kb(i + 1) + q + '</div>'; }).join('') + '</div></section>';
+    return { body: html, hint: hint([kb('▲▼') + ' разговор', kb('OK') + ' прочети', kb('1–3') + ' отговор', kb('<span style="color:var(--ok)">Зелен</span>') + ' обади се', kb('ESC') + ' назад']) };
+  };
+
+  R.music = function () {
+    var m = S.music, tr = TRACKS[m.track];
+    var pct = Math.round(m.pos / tr.len * 100);
+    var html = '<section class="card" style="width:230px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--accent)"><svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></section>' +
+      '<section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:14px;padding:8px 6px">' +
+      '<span style="font-size:14px;color:var(--sub)">' + SOURCES[m.src] + '</span>' +
+      '<span style="font-size:30px;font-weight:700;line-height:1.15">' + tr.t + '</span><span style="font-size:18px;color:var(--sub)">' + tr.a + '</span>' +
+      '<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px"><div class="bar" style="height:6px"><i style="width:' + pct + '%;height:6px;background:var(--accent)"></i></div><div style="display:flex;justify-content:space-between;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums"><span>' + mmss(m.pos) + '</span><span>' + mmss(tr.len) + '</span></div></div>' +
+      '<div style="display:flex;align-items:center;gap:22px;margin-top:auto"><span style="font-size:22px;color:#C5CDD8">◄◄</span><span class="f" style="width:64px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:center;font-size:24px">' + (m.playing ? '❚❚' : '▶') + '</span><span style="font-size:22px;color:#C5CDD8">►►</span><span style="margin-left:auto;font-size:14px;color:var(--sub)">Песен ' + (m.track + 1) + ' от ' + TRACKS.length + '</span></div></section>';
+    if (m.list !== null) {
+      html += '<div class="modal" style="top:0;bottom:0"><div class="sheet"><h3>Списък с песни</h3>' + TRACKS.map(function (t, i) { return '<div class="opt' + fcls(m.list === i) + '"><span>' + t.t + '</span><span style="font-size:14px;color:var(--sub)">' + (i === m.track ? '♪ ' : '') + mmss(t.len) + '</span></div>'; }).join('') + '</div></div>';
+    }
+    if (m.eq !== null) {
+      var names = ['Бас', 'Средни', 'Високи'];
+      html += '<div class="modal" style="top:0;bottom:0"><div class="sheet"><h3>Еквалайзер</h3>' + names.map(function (nm, i) { var v = m.eqv[i]; return '<div class="opt' + fcls(m.eq === i) + '"><span>' + nm + '</span><span style="font-variant-numeric:tabular-nums">◄ ' + (v > 0 ? '+' + v : v) + ' ►</span></div>'; }).join('') + '</div></div>';
+    }
+    var h = m.list !== null ? [kb('▲▼') + ' ' + kb('↻') + ' избор', kb('OK') + ' пусни', kb('ESC') + ' затвори']
+      : m.eq !== null ? [kb('▲▼') + ' лента', kb('◄►') + ' стойност', kb('ESC') + ' затвори']
+      : [kb('OK') + ' пауза/пусни', kb('◄►') + ' песен', kb('LIST') + ' списък', kb('SOURCE') + ' източник', kb('1–6') + ' плейлисти'];
+    return { body: html, hint: hint(h) };
+  };
+
+  R.vehicle = function () {
+    var tab = S.vehicle.tab, tp = S.vehicle.trip;
+    var sets = [
+      [['Охладителна течност', '90', '°C', 60, 'var(--ok)'], ['Масло', '96', '°C', 64, 'var(--ok)'], ['Акумулатор', '14,2', 'V', null, null, 'зарежда'], ['Гориво', '420', 'км', 62, 'var(--accent)'], ['Среден разход', '6,8', 'л/100', null, null, 'от последното нулиране'], ['Обороти', S.driving ? '2150' : '850', 'об/мин', S.driving ? 31 : 12, 'var(--accent)']],
+      [['Изминато', String(tp.km), 'км'], ['Време в движение', tp.time, 'ч'], ['Средна скорост', String(tp.avg), 'км/ч'], ['Среден разход', tp.cons, 'л/100'], ['Изразходвано', tp.fuel, 'л'], ['Максимална скорост', String(tp.max), 'км/ч']],
+      [['Обслужване след', '8 200', 'км', 45, 'var(--accent)'], ['Смяна на масло', '8 200', 'км', 45, 'var(--accent)'], ['Предни накладки', '62', '%', 62, 'var(--ok)'], ['Акумулатор', '88', '%', 88, 'var(--ok)'], ['Кодове за грешки', 'Няма', '', null, null, 'активни'], ['Технически преглед', '03.2027', '']]
+    ];
+    var names = ['В момента', 'Пътуване', 'Обслужване'];
+    var cards = sets[tab].map(function (c) {
+      return '<div class="card" style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 14px;border-radius:14px"><span style="font-size:13px;color:var(--sub)">' + c[0] + '</span><span class="big">' + c[1] + '<span class="unit"> ' + c[2] + '</span></span>' +
+        (c[3] != null ? '<div class="bar"><i style="width:' + c[3] + '%;background:' + c[4] + '"></i></div>' : (c[5] ? '<span style="font-size:13px;color:' + (c[5] === 'зарежда' ? 'var(--ok)' : 'var(--sub)') + '">' + c[5] + '</span>' : '')) + '</div>';
+    }).join('');
+    var html = '<section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px"><div class="tabs">' + names.map(function (n, i) { return '<span class="tab' + (i === tab ? ' sel f' : '') + '">' + n + '</span>'; }).join('') + '</div>' +
+      '<div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px">' + cards + '</div></section>' +
+      '<section class="card" style="width:176px;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px"><span style="font-size:14px;font-weight:600;color:var(--sub)">Гуми, bar</span><svg width="164" height="290" viewBox="0 0 170 300" role="img" aria-label="Предни 2,3 и 2,3 bar, задна лява 2,1 ниско, задна дясна 2,4"><rect x="45" y="60" width="12" height="44" rx="4" fill="#3A4554"/><rect x="113" y="60" width="12" height="44" rx="4" fill="#3A4554"/><rect x="45" y="196" width="12" height="44" rx="4" fill="#FF9F43"/><rect x="113" y="196" width="12" height="44" rx="4" fill="#3A4554"/><rect x="54" y="24" width="62" height="252" rx="26" fill="#232C39" stroke="#36414F" stroke-width="2"/><path d="M62 84Q85 72 108 84L105 110Q85 104 65 110Z" fill="#14202C"/><rect x="64" y="118" width="42" height="78" rx="6" fill="#1B2531"/><path d="M64 206Q85 211 106 206L108 234Q85 242 62 234Z" fill="#14202C"/><g font-family="Inter,sans-serif" font-weight="700" font-size="19"><text x="40" y="89" text-anchor="end" fill="#E8ECF2">2,3</text><text x="130" y="89" fill="#E8ECF2">2,3</text><text x="40" y="225" text-anchor="end" fill="#FFB86B">2,1</text><text x="130" y="225" fill="#E8ECF2">2,4</text></g></svg></section>';
+    return { body: html, hint: hint([kb('◄►') + ' ' + kb('↻') + ' раздел', kb('TRIP') + ' следващ раздел', tab === 1 ? kb('C') + ' нулиране на пътуването' : '', kb('ESC') + ' назад']) };
+  };
+
+  R.settings = function () {
+    var st = S.set, cat = SETTINGS[st.cat];
+    var cats = SETTINGS.map(function (c, i) {
+      var sel = i === st.cat;
+      var focused = sel && st.level === 'cat';
+      return '<div class="row' + fcls(focused) + '" style="min-height:46px;font-size:16px;font-weight:600;' + (sel && !focused ? 'background:#1C2A3A;' : '') + 'color:' + (sel ? 'var(--fg)' : 'var(--sub)') + '">' + c.name + '</div>';
+    }).join('');
+    var items = cat.items.map(function (it, i) {
+      var val = st.v[it.id], focused = st.level === 'item' && st.item === i;
+      var ctl = it.o ? '<span style="display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700"><span style="color:var(--accent)">◄</span>' + it.o[val] + '<span style="color:var(--accent)">►</span></span>' : '<span class="sw' + (val ? ' on' : '') + '"><i></i></span>';
+      return '<div class="card' + fcls(focused) + '" style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;padding:0 18px;border-radius:14px"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:19px;font-weight:600">' + it.l + '</span><span style="font-size:14px;color:var(--sub)">' + it.d + '</span></span>' + ctl + '</div>';
+    }).join('');
+    var html = '<section class="card list" style="width:220px;flex:none">' + cats + '</section><section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">' + items + '</section>';
+    var h = st.level === 'cat' ? [kb('▲▼') + ' ' + kb('↻') + ' категория', kb('OK') + ' ' + kb('►') + ' отвори', kb('ESC') + ' назад'] : [kb('▲▼') + ' ' + kb('↻') + ' избор', kb('OK') + ' промени', kb('◄►') + ' стойност', kb('ESC') + ' към категориите'];
+    return { title: 'Настройки › ' + cat.name, body: html, hint: hint(h) };
+  };
+
+  R.clim = function () {
+    function side(label, t) { return '<div class="card" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px"><span style="font-size:15px;color:var(--sub)">' + label + '</span><span style="font-size:56px;font-weight:700;font-variant-numeric:tabular-nums">' + t + '<span class="unit" style="font-size:22px"> °C</span></span></div>'; }
+    var fan = '<div style="display:flex;gap:6px;align-items:flex-end;height:40px">' + [1, 2, 3, 4, 5, 6].map(function (i) { return '<i style="display:block;width:12px;height:' + (10 + i * 5) + 'px;border-radius:3px;background:' + (i <= 3 ? 'var(--accent)' : '#2A3442') + '"></i>'; }).join('') + '</div>';
+    var html = side('Шофьор', '21,5') +
+      '<div class="card" style="width:230px;flex:none;display:flex;flex-direction:column;gap:14px;padding:18px"><span style="font-size:28px;font-weight:700;color:var(--accent)">AUTO</span><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:var(--sub)">Вентилатор</span>' + fan + '</div><div style="display:flex;justify-content:space-between;font-size:16px"><span>Климатик</span><span style="color:var(--ok);font-weight:600">вкл.</span></div><div style="display:flex;justify-content:space-between;font-size:16px"><span>Рециркулация</span><span style="color:var(--sub);font-weight:600">изкл.</span></div><div style="display:flex;justify-content:space-between;font-size:16px"><span>Посока</span><span style="font-weight:600">крака + лице</span></div></div>' +
+      side('Пътник', '22,0');
+    return { body: html, hint: hint(['Само показване · управлението остава от панела на климатика', kb('ESC') + ' назад']) };
+  };
+
+  R.parking = function () {
+    var views = ['стандартен изглед', 'широк ъгъл', 'изглед отгоре'];
+    var traj = S.traj ? '<g stroke="#4FB8FF" stroke-width="4" stroke-dasharray="12 9" fill="none" stroke-linecap="round"><path d="M190 400Q212 270 300 196"/><path d="M410 400Q424 280 486 206"/></g>' : '';
+    var html = '<section style="flex:1;min-width:0;position:relative;overflow:hidden;background:#151A21"><svg width="100%" height="100%" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Камера с линии за 0,5, 1 и 2 метра" style="position:absolute;inset:0"><rect width="600" height="400" fill="#151A21"/><rect y="150" width="600" height="250" fill="#1A2029"/><g stroke="#2B3340" stroke-width="3" fill="none"><path d="M90 400 200 170M510 400 400 170M300 400V170"/></g>' +
+      '<g stroke-width="6" stroke-linecap="round"><path d="M140 400 170 340M460 400 430 340" stroke="#FF5A5F"/><path d="M170 340 210 260M430 340 390 260" stroke="#FFD166"/><path d="M210 260 250 180M390 260 350 180" stroke="#3DD68C"/></g>' +
+      '<g stroke-width="5" stroke-linecap="round"><path d="M170 340H198M402 340H430" stroke="#FF5A5F"/><path d="M210 260H232M368 260H390" stroke="#FFD166"/><path d="M250 180H268M332 180H350" stroke="#3DD68C"/></g>' + traj +
+      '<path d="M0 400V384Q300 366 600 384V400Z" fill="#0B0E13"/><g font-family="Inter,sans-serif" font-size="13" font-weight="700"><text x="204" y="336" fill="#FF8A8E">0,5 м</text><text x="238" y="256" fill="#FFD166">1 м</text><text x="274" y="176" fill="#3DD68C">2 м</text></g></svg>' +
+      '<div style="position:absolute;right:12px;top:12px;display:flex;align-items:baseline;gap:4px;padding:8px 14px;border-radius:12px;background:#FF5A5F;color:#07090D"><span style="font-size:28px;font-weight:700">0,45</span><span style="font-size:15px;font-weight:700">м</span></div>' +
+      '<div class="glass" style="position:absolute;left:12px;top:12px;padding:8px 12px;border-radius:10px;font-size:14px;font-weight:600">Камера · ' + views[S.camView] + (S.beepMuted ? ' · <span style="color:var(--warn)">без сигнал</span>' : '') + '</div></section>' +
+      '<section style="width:190px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px;background:#0F141B;border-left:1px solid var(--line)"><span style="font-size:14px;font-weight:600;color:var(--sub)">Парктроник</span>' +
+      '<svg width="170" height="272" viewBox="0 0 300 480" role="img" aria-label="Отзад 0,45 м, отпред свободно"><g fill="none" stroke-width="16" stroke="#1E2632"><path d="M94.4 107.5A60 60 0 0 1 113.9 82.1M117.3 79.7A60 60 0 0 1 147.9 70.1M152.1 70.1A60 60 0 0 1 182.7 79.7M186.1 82.1A60 60 0 0 1 205.6 107.5"/><path d="M66.6 96.2A90 90 0 0 1 95.8 58.1M100.9 54.5A90 90 0 0 1 146.8 40.1M153.2 40.1A90 90 0 0 1 199.1 54.5M204.2 58.1A90 90 0 0 1 233.4 96.2"/><path d="M38.8 85A120 120 0 0 1 77.8 34.1M84.6 29.3A120 120 0 0 1 145.8 10.1M154.2 10.1A120 120 0 0 1 215.4 29.3M222.2 34.1A120 120 0 0 1 261.2 85"/><path d="M205.6 372.5A60 60 0 0 1 186.1 397.9M147.9 409.9A60 60 0 0 1 117.3 400.3M113.9 397.9A60 60 0 0 1 94.4 372.5"/><path d="M233.4 383.8A90 90 0 0 1 204.2 421.9M95.8 421.9A90 90 0 0 1 66.6 383.8"/><path d="M77.8 445.9A120 120 0 0 1 38.8 395"/></g>' +
+      '<g fill="none" stroke-width="16"><path d="M182.7 400.3A60 60 0 0 1 152.1 409.9" stroke="#FF5A5F"/><path d="M199.1 425.5A90 90 0 0 1 153.2 439.9M146.8 439.9A90 90 0 0 1 100.9 425.5" stroke="#FF9F43"/><path d="M261.2 395A120 120 0 0 1 222.2 445.9M215.4 450.7A120 120 0 0 1 154.2 469.9M145.8 469.9A120 120 0 0 1 84.6 450.7" stroke="#FFD166"/></g>' +
+      '<rect x="105" y="120" width="90" height="240" rx="30" fill="#2A3442" stroke="#3A4554" stroke-width="2"/><path d="M114 168Q150 152 186 168L182 202Q150 194 118 202Z" fill="#14202C"/><rect x="118" y="212" width="64" height="86" rx="8" fill="#1B2531"/><path d="M118 308Q150 314 182 308L185 336Q150 346 115 336Z" fill="#14202C"/></svg>' +
+      '<span style="font-size:15px;font-weight:700;color:#FF8A8E">отзад 0,45 м</span></section>';
+    var h = [S.reverse ? 'Включена задна скорост' : 'Камера ръчно · ' + kb('ESC') + ' скрий', kb('◄►') + ' изглед', kb('OK') + ' траектория', kb('VOL') + ' натисни: без сигнал'];
+    return { full: true, body: html, hint: hint(h) };
+  };
+
+  /* ---------------- rendering ---------------- */
+  function callPill() {
+    if (!S.call || S.call.state !== 'active') return '<span></span>';
+    return '<span class="callpill">● ' + S.call.name + ' · ' + mmss((Date.now() - S.call.start) / 1000) + '</span>';
+  }
+  function render() {
+    var camOn = S.reverse || S.camManual;
+    var scr = camOn ? 'parking' : S.screen;
+    var r = R[scr]();
+    var html = '<div class="s-head"><h2>' + (r.title || TITLES[scr]) + '</h2>' + callPill() + '<div class="s-stat">' + (S.muted ? '<span style="color:var(--warn)">без звук</span>' : '') + '<span>8 °C</span>' + ICON.bt + '<span>78 %</span><span class="s-time">' + clock() + '</span></div></div>' +
+      '<div class="s-main' + (r.full ? ' full' : '') + '">' + r.body + '</div><div class="s-foot">' + r.hint + '</div>';
+    if (S.call && S.call.state === 'ringing') {
+      html += '<div class="ring"><span style="font-size:16px;color:var(--sub)">Входящо обаждане</span><span style="font-size:40px;font-weight:700">' + S.call.name + '</span><span style="font-size:16px;color:var(--sub)">' + kb('<span style="color:var(--ok)">Зелен</span>') + ' приеми · ' + kb('<span style="color:var(--bad)">Червен</span>') + ' откажи</span></div>';
+    }
+    if (S.toast && Date.now() < S.toast.until) html += '<div class="toast">' + S.toast.text + '</div>';
+    if (S.dark === 2) html += '<div class="off">Екранът е изключен · натиснете бутон</div>';
+    screen.innerHTML = html;
+    screen.classList.toggle('night', S.dark === 1);
+  }
+
+  /* ---------------- key handling ---------------- */
+  var H = {};
+  H.main = function (k) {
+    var f = S.f.main;
+    if (k === 'left') f = f % 3 ? f - 1 : f;
+    else if (k === 'right') f = f % 3 < 2 ? f + 1 : f;
+    else if (k === 'up') f = f >= 3 ? f - 3 : f;
+    else if (k === 'down') f = f < 3 ? f + 3 : f;
+    else if (k === 'rotr') f = (f + 1) % 6;
+    else if (k === 'rotl') f = (f + 5) % 6;
+    else if (k === 'ok') { go(['nav', 'music', 'phone', 'messages', 'vehicle', 'settings'][f]); return; }
+    S.f.main = f;
+  };
+  H.nav = function (k) {
+    var n = S.nav;
+    if (n.menu !== null) {
+      if (k === 'up' || k === 'rotl') n.menu = (n.menu + 2) % 3;
+      else if (k === 'down' || k === 'rotr') n.menu = (n.menu + 1) % 3;
+      else if (k === 'esc') n.menu = null;
+      else if (k === 'ok') {
+        if (n.menu === 0) { n.route = !n.route; toast(n.route ? 'Маршрут до „Работа“ · 18 км' : 'Маршрутът е прекратен'); }
+        if (n.menu === 1) { n.voice = !n.voice; toast(n.voice ? 'Гласът е включен' : 'Гласът е изключен'); }
+        n.menu = null;
+      }
+      return;
+    }
+    if (k === 'rotr') n.zoom = clamp(n.zoom + 1, 0, ZOOMS.length - 1);
+    else if (k === 'rotl') n.zoom = clamp(n.zoom - 1, 0, ZOOMS.length - 1);
+    else if (k === 'up') n.py += 40;
+    else if (k === 'down') n.py -= 40;
+    else if (k === 'left') n.px += 40;
+    else if (k === 'right') n.px -= 40;
+    else if (k === 'c') { n.px = 0; n.py = 0; }
+    else if (k === 'ok') n.menu = 0;
+    else if (k === 'esc') go('main');
+  };
+  H.phone = function (k) {
+    var list = S.phone.mode === 'recent' ? RECENT : CONTACTS;
+    if (k === 'up' || k === 'rotl') S.f.phone = clamp(S.f.phone - 1, 0, list.length - 1);
+    else if (k === 'down' || k === 'rotr') S.f.phone = clamp(S.f.phone + 1, 0, list.length - 1);
+    else if (/^d\d$/.test(k) || k === 'star' || k === 'hash') {
+      var ch = k === 'star' ? '*' : k === 'hash' ? '#' : k.slice(1);
+      if (S.phone.number.replace(/ /g, '').length < 14) S.phone.number += ch;
+    } else if (k === 'c') S.phone.number = S.phone.number.slice(0, -1);
+    else if (k === 'list') { S.phone.mode = S.phone.mode === 'recent' ? 'contacts' : 'recent'; S.f.phone = 0; }
+    else if (k === 'ok') startCall(S.phone.number || list[S.f.phone].n);
+    else if (k === 'esc') { if (S.phone.number) S.phone.number = ''; else go('main'); }
+  };
+  H.messages = function (k) {
+    var n = S.convs.length;
+    if (k === 'up' || k === 'rotl') S.f.messages = clamp(S.f.messages - 1, 0, n - 1);
+    else if (k === 'down' || k === 'rotr') S.f.messages = clamp(S.f.messages + 1, 0, n - 1);
+    else if (k === 'ok') readConv(S.convs[S.f.messages]);
+    else if (k === 'd1' || k === 'd2' || k === 'd3') {
+      var q = QUICK[+k.slice(1) - 1], c = S.convs[S.f.messages];
+      c.msgs.push({ t: q, me: true, at: clock() });
+      toast('Изпратено до ' + c.n + ': ' + q);
+    } else if (k === 'esc') go('main');
+    S.convs[S.f.messages].unread = false;
+  };
+  H.music = function (k) {
+    var m = S.music;
+    if (m.list !== null) {
+      if (k === 'up' || k === 'rotl') m.list = clamp(m.list - 1, 0, TRACKS.length - 1);
+      else if (k === 'down' || k === 'rotr') m.list = clamp(m.list + 1, 0, TRACKS.length - 1);
+      else if (k === 'ok') { setTrack(m.list); m.playing = true; m.list = null; }
+      else if (k === 'esc' || k === 'list') m.list = null;
+      return;
+    }
+    if (m.eq !== null) {
+      if (k === 'up' || k === 'rotl') m.eq = clamp(m.eq - 1, 0, 2);
+      else if (k === 'down' || k === 'rotr') m.eq = clamp(m.eq + 1, 0, 2);
+      else if (k === 'left') m.eqv[m.eq] = clamp(m.eqv[m.eq] - 1, -6, 6);
+      else if (k === 'right') m.eqv[m.eq] = clamp(m.eqv[m.eq] + 1, -6, 6);
+      else if (k === 'esc' || k === 'eq' || k === 'ok') m.eq = null;
+      return;
+    }
+    if (k === 'ok') m.playing = !m.playing;
+    else if (k === 'left') changeTrack(-1);
+    else if (k === 'right') changeTrack(1);
+    else if (/^d[1-6]$/.test(k)) toast('Плейлист „' + PLAYLISTS[+k.slice(1) - 1] + '“');
+    else if (k === 'esc') go('main');
+  };
+  H.vehicle = function (k) {
+    var v = S.vehicle;
+    if (k === 'left' || k === 'rotl') v.tab = clamp(v.tab - 1, 0, 2);
+    else if (k === 'right' || k === 'rotr') v.tab = clamp(v.tab + 1, 0, 2);
+    else if (k === 'c' && v.tab === 1) { v.trip = { km: 0, time: '0:00', avg: 0, cons: '—', fuel: '0', max: 0 }; toast('Данните за пътуването са нулирани'); }
+    else if (k === 'esc') go('main');
+  };
+  H.settings = function (k) {
+    var st = S.set, cat = SETTINGS[st.cat];
+    if (st.level === 'cat') {
+      if (k === 'up' || k === 'rotl') st.cat = clamp(st.cat - 1, 0, SETTINGS.length - 1);
+      else if (k === 'down' || k === 'rotr') st.cat = clamp(st.cat + 1, 0, SETTINGS.length - 1);
+      else if (k === 'ok' || k === 'right') { st.level = 'item'; st.item = 0; }
+      else if (k === 'esc') go('main');
+      return;
+    }
+    var it = cat.items[st.item];
+    if (k === 'up' || k === 'rotl') st.item = clamp(st.item - 1, 0, cat.items.length - 1);
+    else if (k === 'down' || k === 'rotr') st.item = clamp(st.item + 1, 0, cat.items.length - 1);
+    else if (k === 'ok') {
+      if (it.o) st.v[it.id] = (st.v[it.id] + 1) % it.o.length; else st.v[it.id] = !st.v[it.id];
+      toast(it.l + ': ' + (it.o ? it.o[st.v[it.id]] : (st.v[it.id] ? 'вкл.' : 'изкл.')));
+    } else if ((k === 'left' || k === 'right') && it.o) {
+      st.v[it.id] = clamp(st.v[it.id] + (k === 'left' ? -1 : 1), 0, it.o.length - 1);
+    } else if (k === 'esc' || (k === 'left' && !it.o)) st.level = 'cat';
+  };
+  H.clim = function (k) { if (k === 'esc') go('main'); };
+  H.parking = function (k) {
+    if (k === 'left') S.camView = (S.camView + 2) % 3;
+    else if (k === 'right') S.camView = (S.camView + 1) % 3;
+    else if (k === 'ok') S.traj = !S.traj;
+    else if (k === 'esc' && !S.reverse) S.camManual = false;
+    else if (k !== 'eject') toast(S.reverse ? 'Включена е задна скорост' : 'Натиснете ESC, за да скриете камерата');
+  };
+
+  function setTrack(i) { S.music.track = (i + TRACKS.length) % TRACKS.length; S.music.pos = 0; }
+  function changeTrack(d) { setTrack(S.music.track + d); toast('♪ ' + TRACKS[S.music.track].t); }
+  function startCall(name) {
+    S.call = { name: name, state: 'active', start: Date.now() };
+    S.phone.number = '';
+    toast('Обаждане до ' + name);
+  }
+  function readConv(c) {
+    var lastIn = c.msgs.filter(function (m) { return !m.me; }).pop();
+    if (!lastIn) return;
+    c.unread = false;
+    toast('Чете на глас · ' + c.n + ': ' + lastIn.t, 3500);
+    speak(c.n + ' пише: ' + lastIn.t);
+  }
+
+  function press(k) {
+    if (S.dark === 2) { S.dark = 0; render(); return; }
+    // ringing call blocks everything except answer, decline and volume
+    if (S.call && S.call.state === 'ringing') {
+      if (k === 'green') { S.call.state = 'active'; S.call.start = Date.now(); toast('Разговор с ' + S.call.name); }
+      else if (k === 'red') { toast('Обаждането е отказано'); S.call = null; }
+      else if (k !== 'vol+' && k !== 'vol-' && k !== 'volpress') { render(); return; }
+    }
+    if (k === 'vol+' || k === 'vol-') {
+      S.volume = clamp(S.volume + (k === 'vol+' ? 1 : -1), 0, 30); S.muted = false;
+      toast('Звук ' + S.volume + '<span class="volbar"><i style="width:' + (S.volume / 30 * 100) + '%"></i></span>', 1500);
+      render(); return;
+    }
+    if (k === 'volpress') {
+      if (S.reverse || S.camManual) { S.beepMuted = !S.beepMuted; toast(S.beepMuted ? 'Сигналът на парктроника е спрян' : 'Сигналът на парктроника е пуснат'); }
+      else { S.muted = !S.muted; toast(S.muted ? 'Без звук' : 'Звук ' + S.volume); }
+      render(); return;
+    }
+    if (k === 'red') { if (S.call) { toast('Разговорът приключи · ' + mmss((Date.now() - S.call.start) / 1000)); S.call = null; } render(); return; }
+    if (k === 'eject') { if (!S.reverse) { S.camManual = !S.camManual; } render(); return; }
+    if (S.reverse || S.camManual) { H.parking(k); render(); return; }
+    switch (k) {
+      case 'menu': go('main'); break;
+      case 'nav': go('nav'); break;
+      case 'audio': go('music'); break;
+      case 'tel': go('phone'); break;
+      case 'clim': go('clim'); break;
+      case 'msgs': go('messages'); break;
+      case 'trip': if (S.screen === 'vehicle') S.vehicle.tab = (S.vehicle.tab + 1) % 3; else go('vehicle'); break;
+      case 'band': { var p = S.prev; S.prev = S.screen; S.screen = p; break; }
+      case 'dark': S.dark = (S.dark + 1) % 3; if (S.dark === 1) toast('Нощен режим'); break;
+      case 'sos': toast('SOS: задържане 3 секунди звъни на 112 (в симулатора не звъни)', 3000); break;
+      case 'source': S.music.src = (S.music.src + 1) % SOURCES.length; toast('Източник: ' + SOURCES[S.music.src]); break;
+      case 'prev': changeTrack(-1); break;
+      case 'next': changeTrack(1); break;
+      case 'eq': go('music'); S.music.list = null; S.music.eq = 0; break;
+      case 'ta': { var c = S.convs.filter(function (x) { return x.msgs.some(function (m) { return !m.me; }); })[0]; if (S.screen === 'messages') c = S.convs[S.f.messages]; readConv(c); break; }
+      case 'green':
+        if (S.screen === 'phone') H.phone('ok');
+        else if (S.screen === 'messages') startCall(S.convs[S.f.messages].n);
+        else go('phone');
+        break;
+      case 'list':
+        if (S.screen === 'music') S.music.list = S.music.list === null ? S.music.track : null;
+        else if (S.screen === 'phone') H.phone('list');
+        else { go('music'); S.music.list = S.music.track; }
+        break;
+      default:
+        if (H[S.screen]) H[S.screen](k);
+    }
+    render();
+  }
+
+  /* ---------------- wiring ---------------- */
+  pad.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-k]');
+    if (b) press(b.getAttribute('data-k'));
+  });
+  function wheelTo(el, up, down) {
+    el.addEventListener('wheel', function (e) { e.preventDefault(); press(e.deltaY < 0 ? up : down); }, { passive: false });
+  }
+  wheelTo(document.getElementById('knob'), 'rotl', 'rotr');
+  wheelTo(document.getElementById('volKnob'), 'vol+', 'vol-');
+
+  var simRev = document.getElementById('simRev');
+  var simDrive = document.getElementById('simDrive');
+  function setReverse(on) { S.reverse = on; simRev.setAttribute('aria-pressed', on ? 'true' : 'false'); if (on) S.camManual = false; render(); }
+  function setDriving(on) { S.driving = on; simDrive.setAttribute('aria-pressed', on ? 'true' : 'false'); toast(on ? 'Автомобилът е в движение' : 'Автомобилът е спрян'); render(); }
+  simRev.addEventListener('click', function () { setReverse(!S.reverse); });
+  simDrive.addEventListener('click', function () { setDriving(!S.driving); });
+  document.getElementById('simCall').addEventListener('click', function () {
+    if (S.call) return;
+    S.call = { name: 'Мария', state: 'ringing', start: 0 };
+    render();
+  });
+  document.getElementById('simMsg').addEventListener('click', function () {
+    var c = S.convs[1];
+    c.msgs.push({ t: 'Тръгвам след 5 минути.', me: false, at: clock() });
+    c.unread = true;
+    toast('Ново съобщение от ' + c.n, 2500);
+    if (S.driving && S.set.v.readAloud) speak(c.n + ' пише: Тръгвам след 5 минути.');
+    render();
+  });
+
+  var KEYMAP = {
+    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Escape: 'esc', Backspace: 'c',
+    q: 'rotl', e: 'rotr', m: 'menu', n: 'nav', a: 'audio', t: 'tel', i: 'trip', k: 'clim', d: 'dark', s: 'source', l: 'list',
+    b: 'band', p: 'ta', ',': 'prev', '.': 'next', '+': 'vol+', '=': 'vol+', '-': 'vol-', g: 'green', h: 'red', y: 'msgs', '*': 'star', '#': 'hash'
+  };
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (key === 'r') { setReverse(!S.reverse); e.preventDefault(); return; }
+    if (key === 'v') { setDriving(!S.driving); e.preventDefault(); return; }
+    var k = /^[0-9]$/.test(key) ? 'd' + key : KEYMAP[key];
+    if (!k) return;
+    // Enter on a focused page button should keep working as that button
+    if (key === 'Enter' && document.activeElement && document.activeElement.closest && document.activeElement.closest('.sim, summary')) return;
+    e.preventDefault();
+    press(k);
+    var btn = pad.querySelector('[data-k="' + k + '"]');
+    if (btn) { btn.classList.add('hit'); setTimeout(function () { btn.classList.remove('hit'); }, 120); }
+  });
+
+  function fit() {
+    var s = Math.min(1, screenBox.clientWidth / 800);
+    screen.style.transform = 'scale(' + s + ')';
+    screenBox.style.height = (480 * s) + 'px';
+    var ps = Math.min(1, padBox.clientWidth / 1180);
+    pad.style.transform = 'scale(' + ps + ')';
+    padBox.style.height = (pad.offsetHeight * ps) + 'px';
+  }
+  window.addEventListener('resize', fit);
+
+  setInterval(function () {
+    var m = S.music;
+    if (m.playing) {
+      m.pos += 1;
+      if (m.pos >= TRACKS[m.track].len) setTrack(m.track + 1);
+    }
+    render();
+  }, 1000);
+
+  render();
+  fit();
+})();
+</script>
+</body>
+</html>
