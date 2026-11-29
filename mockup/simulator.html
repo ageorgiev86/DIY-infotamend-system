@@ -179,7 +179,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 <div class="cap"><button type="button" class="k round" id="volKnob" data-k="volpress" data-enc="vol" aria-label="Копче за звука: въртене сила на звука, натискане без звук" style="position:relative;width:68px;height:68px;border:4px solid #262A31">VOL<span class="ring" aria-hidden="true"></span><span class="notch" aria-hidden="true"><i></i></span></button><span class="fn">Върти: звук · натисни: без звук</span></div>
 <button type="button" class="k round" data-k="vol+" style="width:36px;height:36px;margin-right:12px" aria-label="Увеличи звука">+</button>
 <button type="button" class="k" data-k="source" style="width:110px;height:58px">SOURCE<span class="fn">Източник</span></button>
-<button type="button" class="k" data-k="eq" style="width:110px;height:58px">♫<span class="fn">Еквалайзер</span></button>
+<button type="button" class="k" data-k="eq" style="width:110px;height:58px">♫<span class="fn">Звук и еквалайзер</span></button>
 <button type="button" class="k" data-k="prev" style="width:110px;height:58px">◄◄<span class="fn">Предишна</span></button>
 <button type="button" class="k" data-k="list" style="width:110px;height:58px">LIST<span class="fn">Списък</span></button>
 <button type="button" class="k" data-k="next" style="width:110px;height:58px">►►<span class="fn">Следваща</span></button>
@@ -292,6 +292,16 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
   ];
   var SOURCES = ['FM радио', 'Bluetooth · Моят телефон', 'USB', 'Android Auto'];
   var BANDS = ['FM1', 'FM2', 'FM3'];
+  var EQ_FREQ = ['31', '63', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
+  var EQ_PRESETS = [
+    { n: 'Равен', v: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+    { n: 'Бас', v: [6, 5, 4, 2, 0, 0, 0, 0, 0, 0] },
+    { n: 'Глас', v: [-2, -1, 0, 2, 4, 4, 3, 1, 0, -1] },
+    { n: 'Рок', v: [4, 3, 1, 0, -1, -1, 1, 3, 4, 4] },
+    { n: 'Класика', v: [3, 2, 1, 0, 0, 0, 0, 1, 2, 3] }
+  ];
+  var LEVELS3 = ['ниска', 'средна', 'висока'];
+  var LEVELS4 = ['изкл.', 'ниска', 'средна', 'висока'];
   // example stations for the simulator (names are placeholders, not real broadcasters)
   var STATIONS = [
     { f: 88.0, n: 'CLASSIC' }, { f: 89.5, n: 'JAZZ' }, { f: 91.4, n: 'CITY' }, { f: 94.9, n: 'ROCK' }, { f: 96.2, n: 'NEWS FM' },
@@ -346,7 +356,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     { name: 'отпред', f: [0.3, 0.6, 0.75, null], r: [null, null, null, null] },
     { name: 'тясно място', f: [null, 0.55, 0.4, null], r: [0.5, null, 0.3, 0.7] }
   ];
-  var TITLES = { main: 'Начало', nav: 'Навигация', phone: 'Телефон', messages: 'Съобщения', music: 'Аудио', vehicle: 'Автомобил', settings: 'Настройки', clim: 'Климатик', parking: 'Задна скорост', pdc: 'Парктроник' };
+  var TITLES = { main: 'Начало', nav: 'Навигация', phone: 'Телефон', messages: 'Съобщения', music: 'Аудио', sound: 'Звук', vehicle: 'Автомобил', settings: 'Настройки', clim: 'Климатик', parking: 'Задна скорост', pdc: 'Парктроник' };
 
   var S = {
     screen: 'main', prev: 'main',
@@ -360,7 +370,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
       { n: 'Офис', unread: false, msgs: [{ t: 'Документите са готови за подпис.', me: false, at: '11:30' }] },
       { n: 'Автосервиз', unread: false, msgs: [{ t: 'Колата ви е готова, може да я вземете утре след 9:00.', me: false, at: 'вчера' }] }
     ],
-    music: { track: 0, playing: true, pos: 84, src: 1, list: null, eq: null, eqv: [0, 0, 0] },
+    music: { track: 0, playing: true, pos: 84, src: 1, list: null },
+    snd: { tab: 0, band: 0, eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], preset: 'Равен', bal: 0, fad: 0, loud: true, loudLvl: 1, svc: 1, row: 0 },
     radio: { band: 0, freq: 96.2, presets: [[96.2, 88.0, 94.9, 99.0, 101.6, 103.8], [89.5, 91.4, 106.3, null, null, null], [null, null, null, null, null, null]] },
     vehicle: { tab: 0, trip: { km: 128, time: '1:52', avg: 68, cons: '6,8', fuel: '8,7', max: 112 } },
     set: { level: 'cat', cat: 0, item: 0, v: { comingHome: true, comingTime: 1, drl: true, ambient: 1, autoLock: true, driverOnly: false, lockBeep: true, foldMirrors: true, tiltMirror: true, autoWipers: true, brightness: 0, units: 0, clock: 0, bt: true, wifi: true, autoConnect: true, readAloud: true } },
@@ -540,10 +551,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     return { body: html, hint: hint([kb('▲▼') + ' разговор', kb('OK') + ' прочети', kb('1–3') + ' отговор', kb('<span style="color:var(--ok)">Зелен</span>') + ' обади се', kb('ESC') + ' назад']) };
   };
 
-  function eqOverlay() {
-    var m = S.music, names = ['Бас', 'Средни', 'Високи'];
-    return '<div class="modal" style="top:0;bottom:0"><div class="sheet"><h3>Еквалайзер</h3>' + names.map(function (nm, i) { var v = m.eqv[i]; return '<div class="opt' + fcls(m.eq === i) + '"><span>' + nm + '</span><span style="font-variant-numeric:tabular-nums">◄ ' + (v > 0 ? '+' + v : v) + ' ►</span></div>'; }).join('') + '</div></div>';
-  }
   R.radio = function () {
     var r = S.radio, m = S.music, name = stationName(r.freq);
     var presets = r.presets[r.band].map(function (f, i) {
@@ -568,12 +575,12 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
       }).join('') + '</div></div>';
     }
     var h = m.list !== null ? [kb('▲▼') + ' ' + kb('↻') + ' избор', kb('OK') + ' слушай', kb('ESC') + ' затвори']
-      : [kb('◄◄ ►►') + ' търсене', kb('↻') + ' ' + kb('◄►') + ' ±0,1 MHz', kb('1–6') + ' станция, задръж: запиши', kb('BAND') + ' FM1–3', kb('LIST') + ' списък'];
+      : [kb('◄◄ ►►') + ' търсене', kb('↻') + ' ' + kb('◄►') + ' ±0,1 MHz', kb('1–6') + ' станция, задръж: запиши', kb('BAND') + ' FM1–3', kb('♫') + ' звук'];
     return { body: html, hint: hint(h) };
   };
 
   R.music = function () {
-    if (isRadio()) { if (S.music.eq === null) return R.radio(); var keep = S.music.eq; S.music.eq = null; var under = R.radio(); S.music.eq = keep; return R.music.eqOnly(under.body); }
+    if (isRadio()) return R.radio();
     var m = S.music, tr = TRACKS[m.track];
     var pct = Math.round(m.pos / tr.len * 100);
     var html = '<section class="card" style="width:230px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--accent)"><svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></section>' +
@@ -585,10 +592,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     if (m.list !== null) {
       html += '<div class="modal" style="top:0;bottom:0"><div class="sheet"><h3>Списък с песни</h3>' + TRACKS.map(function (t, i) { return '<div class="opt' + fcls(m.list === i) + '"><span>' + t.t + '</span><span style="font-size:14px;color:var(--sub)">' + (i === m.track ? '♪ ' : '') + mmss(t.len) + '</span></div>'; }).join('') + '</div></div>';
     }
-    if (m.eq !== null) return R.music.eqOnly(html);
     var h = m.list !== null ? [kb('▲▼') + ' ' + kb('↻') + ' избор', kb('OK') + ' пусни', kb('ESC') + ' затвори']
-      : m.eq !== null ? [kb('▲▼') + ' лента', kb('◄►') + ' стойност', kb('ESC') + ' затвори']
-      : [kb('OK') + ' пауза/пусни', kb('◄►') + ' песен', kb('LIST') + ' списък', kb('SOURCE') + ' източник', kb('1–6') + ' плейлисти'];
+      : [kb('OK') + ' пауза/пусни', kb('◄►') + ' песен', kb('LIST') + ' списък', kb('SOURCE') + ' източник', kb('♫') + ' звук'];
     return { body: html, hint: hint(h) };
   };
 
@@ -679,8 +684,70 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     return { full: true, body: html, hint: hint(h) };
   };
 
-  R.music.eqOnly = function (html) {
-    return { body: html + eqOverlay(), hint: hint([kb('▲▼') + ' лента', kb('◄►') + ' стойност', kb('ESC') + ' затвори']) };
+  R.sound = function () {
+    var d = S.snd, tabs = ['Еквалайзер', 'Баланс', 'Loudness'];
+    var head = '<div class="tabs" style="margin-bottom:10px">' + tabs.map(function (t, i) { return '<span class="tab' + (i === d.tab ? ' sel f' : '') + '">' + t + '</span>'; }).join('') +
+      '<span style="margin-left:auto;align-self:center;font-size:13px;color:var(--sub)">' + kb('♫') + ' следващ раздел</span></div>';
+    var body = '', h = [];
+    if (d.tab === 0) {
+      // 10 vertical sliders, ±12 dB; the curve joins the band values
+      var W = 772, H = 250, top = 22, mid = top + 100, step = 100 / 12;
+      var colW = W / 10, pts = d.eq.map(function (v, i) { return (colW * i + colW / 2).toFixed(1) + ',' + (mid - v * step).toFixed(1); }).join(' ');
+      var svg = '<svg width="100%" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Еквалайзер: ' + d.eq.map(function (v, i) { return EQ_FREQ[i] + ' Hz ' + v + ' dB'; }).join(', ') + '">' +
+        '<line x1="0" y1="' + mid + '" x2="' + W + '" y2="' + mid + '" stroke="#2A3442" stroke-width="1"/>';
+      d.eq.forEach(function (v, i) {
+        var cx = colW * i + colW / 2, on = i === d.band, y = mid - v * step;
+        if (on) svg += '<rect x="' + (cx - colW / 2 + 4) + '" y="2" width="' + (colW - 8) + '" height="' + (H - 4) + '" rx="10" fill="#16283A" stroke="#4FB8FF" stroke-width="3"/>';
+        svg += '<rect x="' + (cx - 3) + '" y="' + top + '" width="6" height="200" rx="3" fill="#252E3B"/>' +
+          '<rect x="' + (cx - 3) + '" y="' + Math.min(mid, y) + '" width="6" height="' + Math.abs(mid - y) + '" rx="3" fill="#4FB8FF"/>' +
+          '<text x="' + cx + '" y="16" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="700" fill="' + (on ? '#E8ECF2' : '#AEB7C4') + '">' + (v > 0 ? '+' + v : v) + '</text>' +
+          '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="600" fill="' + (on ? '#E8ECF2' : '#AEB7C4') + '">' + EQ_FREQ[i] + '</text>';
+      });
+      svg += '<polyline points="' + pts + '" fill="none" stroke="#4FB8FF" stroke-opacity=".45" stroke-width="2"/>';
+      d.eq.forEach(function (v, i) { svg += '<circle cx="' + (colW * i + colW / 2) + '" cy="' + (mid - v * step) + '" r="' + (i === d.band ? 9 : 6) + '" fill="#E8ECF2"/>'; });
+      svg += '</svg>';
+      body = svg + '<div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--sub)">Профил: <b style="color:var(--fg)">' + d.preset + '</b><span style="margin-left:auto">' +
+        EQ_PRESETS.map(function (p, i) { return kb(i + 1) + ' ' + p.n; }).join('  ') + '</span></div>';
+      h = [kb('◄►') + ' ' + kb('↻') + ' лента', kb('▲▼') + ' ±1 dB', kb('1–5') + ' профил', kb('C') + ' нулирай', kb('ESC') + ' назад'];
+    } else if (d.tab === 1) {
+      // sound position: the dot moves inside the car, speaker sizes show the level of each speaker
+      var lvl = function (side) {
+        var l = 1;
+        if (side[1] === 'L' && d.bal > 0) l *= 1 - d.bal / 10;
+        if (side[1] === 'R' && d.bal < 0) l *= 1 + d.bal / 10;
+        if (side[0] === 'F' && d.fad < 0) l *= 1 + d.fad / 10;
+        if (side[0] === 'R' && d.fad > 0) l *= 1 - d.fad / 10;
+        return l;
+      };
+      var spk = [['FL', 112, 112], ['FR', 248, 112], ['RL', 112, 268], ['RR', 248, 268]].map(function (sp) {
+        var l = lvl(sp[0]); return '<circle cx="' + sp[1] + '" cy="' + sp[2] + '" r="' + (6 + l * 12).toFixed(1) + '" fill="#4FB8FF" fill-opacity="' + (0.25 + l * 0.6).toFixed(2) + '"/>';
+      }).join('');
+      var px = 180 + d.bal * 9, py = 190 - d.fad * 11;
+      var svg2 = '<svg width="300" height="330" viewBox="30 20 300 340" role="img" aria-label="Позиция на звука">' +
+        '<path d="M150 40h60q30 0 30 30v240q0 30-30 30h-60q-30 0-30-30V70q0-30 30-30z" fill="#1A202A" stroke="#36414F" stroke-width="2"/>' +
+        '<path d="M132 120q48-18 96 0M132 280q48 14 96 0" stroke="#36414F" stroke-width="2" fill="none"/>' + spk +
+        '<line x1="' + px + '" y1="60" x2="' + px + '" y2="330" stroke="#4FB8FF" stroke-opacity=".35"/><line x1="120" y1="' + py + '" x2="240" y2="' + py + '" stroke="#4FB8FF" stroke-opacity=".35"/>' +
+        '<circle cx="' + px + '" cy="' + py + '" r="11" fill="#E8ECF2" stroke="#4FB8FF" stroke-width="4"/></svg>';
+      var balTxt = d.bal === 0 ? 'център' : Math.abs(d.bal) + (d.bal > 0 ? ' вдясно' : ' вляво');
+      var fadTxt = d.fad === 0 ? 'център' : Math.abs(d.fad) + (d.fad > 0 ? ' напред' : ' назад');
+      body = '<div style="display:flex;gap:24px;align-items:center;height:290px">' + svg2 +
+        '<div style="display:flex;flex-direction:column;gap:16px;flex:1">' +
+        '<div class="card" style="padding:14px 16px"><div style="font-size:13px;color:var(--sub)">Баланс ляво / дясно</div><div style="font-size:26px;font-weight:700">' + balTxt + '</div></div>' +
+        '<div class="card" style="padding:14px 16px"><div style="font-size:13px;color:var(--sub)">Предни / задни колони</div><div style="font-size:26px;font-weight:700">' + fadTxt + '</div></div>' +
+        '<span style="font-size:14px;color:var(--sub)">Кръгчетата показват колко силно свири всяка колона.</span></div></div>';
+      h = [kb('◄►') + ' ' + kb('↻') + ' баланс', kb('▲▼') + ' предни / задни', kb('C') + ' центрирай', kb('ESC') + ' назад'];
+    } else {
+      var rows = [
+        ['Тонкомпенсация (Loudness)', 'засилва басите и високите при тихо слушане', '<span class="sw' + (d.loud ? ' on' : '') + '"><i></i></span>'],
+        ['Сила на тонкомпенсацията', d.loud ? 'колко да се засилват' : 'включете тонкомпенсацията', '<span style="font-size:19px;font-weight:700;color:' + (d.loud ? 'var(--fg)' : 'var(--muted)') + '"><span style="color:var(--accent)">◄</span> ' + LEVELS3[d.loudLvl] + ' <span style="color:var(--accent)">►</span></span>'],
+        ['Сила на звука според скоростта', 'по-силно при по-голяма скорост (скоростта идва от колата)', '<span style="font-size:19px;font-weight:700"><span style="color:var(--accent)">◄</span> ' + LEVELS4[d.svc] + ' <span style="color:var(--accent)">►</span></span>']
+      ];
+      body = '<div style="display:flex;flex-direction:column;gap:10px">' + rows.map(function (r, i) {
+        return '<div class="card' + fcls(d.row === i) + '" style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;padding:0 18px;border-radius:14px"><span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:19px;font-weight:600">' + r[0] + '</span><span style="font-size:14px;color:var(--sub)">' + r[1] + '</span></span>' + r[2] + '</div>';
+      }).join('') + '</div>';
+      h = [kb('▲▼') + ' ' + kb('↻') + ' избор', kb('OK') + ' вкл./изкл.', kb('◄►') + ' стойност', kb('ESC') + ' назад'];
+    }
+    return { body: '<section style="flex:1;min-width:0;display:flex;flex-direction:column">' + head + body + '</section>', hint: hint(h) };
   };
 
   /* ---------------- rendering ---------------- */
@@ -793,20 +860,12 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
   };
   H.music = function (k) {
     var m = S.music;
-    if (m.eq === null && isRadio()) { H.radio(k); return; }
+    if (isRadio()) { H.radio(k); return; }
     if (m.list !== null) {
       if (k === 'up' || k === 'rotl') m.list = clamp(m.list - 1, 0, TRACKS.length - 1);
       else if (k === 'down' || k === 'rotr') m.list = clamp(m.list + 1, 0, TRACKS.length - 1);
       else if (k === 'ok') { setTrack(m.list); m.playing = true; m.list = null; }
       else if (k === 'esc' || k === 'list') m.list = null;
-      return;
-    }
-    if (m.eq !== null) {
-      if (k === 'up' || k === 'rotl') m.eq = clamp(m.eq - 1, 0, 2);
-      else if (k === 'down' || k === 'rotr') m.eq = clamp(m.eq + 1, 0, 2);
-      else if (k === 'left') m.eqv[m.eq] = clamp(m.eqv[m.eq] - 1, -6, 6);
-      else if (k === 'right') m.eqv[m.eq] = clamp(m.eqv[m.eq] + 1, -6, 6);
-      else if (k === 'esc' || k === 'eq' || k === 'ok') m.eq = null;
       return;
     }
     if (k === 'ok') m.playing = !m.playing;
@@ -839,6 +898,30 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     } else if ((k === 'left' || k === 'right') && it.o) {
       st.v[it.id] = clamp(st.v[it.id] + (k === 'left' ? -1 : 1), 0, it.o.length - 1);
     } else if (k === 'esc' || (k === 'left' && !it.o)) st.level = 'cat';
+  };
+  H.sound = function (k) {
+    var d = S.snd;
+    if (k === 'esc') { go(S.prev && S.prev !== 'sound' ? S.prev : 'main'); return; }
+    if (d.tab === 0) {
+      if (k === 'left' || k === 'rotl') d.band = clamp(d.band - 1, 0, 9);
+      else if (k === 'right' || k === 'rotr') d.band = clamp(d.band + 1, 0, 9);
+      else if (k === 'up' || k === 'down') { d.eq[d.band] = clamp(d.eq[d.band] + (k === 'up' ? 1 : -1), -12, 12); d.preset = 'Потребителски'; }
+      else if (k === 'c') { d.eq = EQ_PRESETS[0].v.slice(); d.preset = EQ_PRESETS[0].n; }
+      else if (/^d[1-5]$/.test(k)) { var p = EQ_PRESETS[+k.slice(1) - 1]; d.eq = p.v.slice(); d.preset = p.n; }
+    } else if (d.tab === 1) {
+      if (k === 'left' || k === 'rotl') d.bal = clamp(d.bal - 1, -9, 9);
+      else if (k === 'right' || k === 'rotr') d.bal = clamp(d.bal + 1, -9, 9);
+      else if (k === 'up') d.fad = clamp(d.fad + 1, -9, 9);
+      else if (k === 'down') d.fad = clamp(d.fad - 1, -9, 9);
+      else if (k === 'c') { d.bal = 0; d.fad = 0; }
+    } else {
+      if (k === 'up' || k === 'rotl') d.row = clamp(d.row - 1, 0, 2);
+      else if (k === 'down' || k === 'rotr') d.row = clamp(d.row + 1, 0, 2);
+      else if (k === 'ok' && d.row === 0) d.loud = !d.loud;
+      else if ((k === 'left' || k === 'right') && d.row === 0) d.loud = k === 'right';
+      else if ((k === 'left' || k === 'right' || k === 'ok') && d.row === 1 && d.loud) d.loudLvl = k === 'ok' ? (d.loudLvl + 1) % 3 : clamp(d.loudLvl + (k === 'right' ? 1 : -1), 0, 2);
+      else if ((k === 'left' || k === 'right' || k === 'ok') && d.row === 2) d.svc = k === 'ok' ? (d.svc + 1) % 4 : clamp(d.svc + (k === 'right' ? 1 : -1), 0, 3);
+    }
   };
   H.clim = function (k) { if (k === 'esc') go('main'); };
   H.parking = function (k) {
@@ -905,7 +988,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
       case 'source': S.music.src = (S.music.src + 1) % SOURCES.length; S.music.list = null; if (S.screen !== 'music') pop('Източник', isRadio() ? 'FM радио · ' + radioLabel() : SOURCES[S.music.src], null, isRadio() ? ICON.radio : ICON.vol); break;
       case 'prev': if (isRadio()) seek(-1); else changeTrack(-1); break;
       case 'next': if (isRadio()) seek(1); else changeTrack(1); break;
-      case 'eq': go('music'); S.music.list = null; S.music.eq = 0; break;
+      case 'eq': if (S.screen === 'sound') S.snd.tab = (S.snd.tab + 1) % 3; else go('sound'); break;
       case 'ta': { var c = S.convs.filter(function (x) { return x.msgs.some(function (m) { return !m.me; }); })[0]; if (S.screen === 'messages') c = S.convs[S.f.messages]; readConv(c); break; }
       case 'green':
         if (S.screen === 'phone') H.phone('ok');
