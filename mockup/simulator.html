@@ -120,6 +120,14 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 .climpanel button{min-width:40px;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--key);color:var(--fg);font:600 13px var(--font);cursor:pointer}
 .climpanel button:hover{background:#20242B}
 .climpanel button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cp-grid{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:stretch}
+.cp-temp{display:flex;flex-direction:column;gap:6px}
+.cp-temp button{width:52px;flex:1;font-size:16px}
+.cp-mid{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cp-mid .cp-row{justify-content:center}
+.cp-knob{display:flex;align-items:center;gap:4px;padding:3px 6px;border-radius:24px;background:#151A21;font-size:13px;color:var(--sub)}
+.cp-car{border-top:1px solid var(--line);padding-top:8px}
+.cp-hz{background:#B3262B!important;border-color:#B3262B!important}
 @media (prefers-reduced-motion: reduce){.k:active,.k.hit{transform:none}}
 </style>
 </head>
@@ -138,17 +146,30 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 <button type="button" id="simPdc">Препятствия: отзад</button>
 </div>
 <div class="climpanel" role="group" aria-label="Панел на климатика">
-<span class="cp-title">Панел на климатика. В колата е отделна клавиатура, а системата получава промените по CAN.</span>
+<span class="cp-title">Панел на климатика, както е в колата. Той е отделна клавиатура, а системата получава промените по шината и ги показва.</span>
+<div class="cp-grid">
+<div class="cp-temp"><button type="button" data-c="l+" aria-label="Шофьор по-топло">▲</button><button type="button" data-c="l-" aria-label="Шофьор по-студено">▼</button></div>
+<div class="cp-mid">
 <div class="cp-row">
-<div class="cp-g">Шофьор<button type="button" data-c="l-" aria-label="Шофьор по-студено">−</button><button type="button" data-c="l+" aria-label="Шофьор по-топло">+</button></div>
-<div class="cp-g">Вентилатор<button type="button" data-c="fan-" aria-label="Вентилатор по-слабо">−</button><button type="button" data-c="fan+" aria-label="Вентилатор по-силно">+</button></div>
+<button type="button" data-c="front">Предно стъкло</button>
+<button type="button" data-c="rear">Задно стъкло</button>
 <button type="button" data-c="auto">AUTO</button>
-<button type="button" data-c="ac">A/C</button>
 <button type="button" data-c="recirc">Рециркулация</button>
-<button type="button" data-c="dist">Посока</button>
-<button type="button" data-c="dual">DUAL</button>
-<button type="button" data-c="defrost">Размразяване</button>
-<div class="cp-g">Пътник<button type="button" data-c="r-" aria-label="Пътник по-студено">−</button><button type="button" data-c="r+" aria-label="Пътник по-топло">+</button></div>
+<button type="button" data-c="fresh">Външен въздух</button>
+</div>
+<div class="cp-row">
+<div class="cp-g">Посока шофьор<button type="button" data-c="dl-" aria-label="Посока шофьор назад">‹</button><button type="button" data-c="dl+" aria-label="Посока шофьор напред">›</button></div>
+<div class="cp-knob">Вентилатор<button type="button" data-c="fan-" aria-label="Вентилатор по-слабо">↺</button><button type="button" data-c="fan+" aria-label="Вентилатор по-силно">↻</button></div>
+<div class="cp-g">Посока пътник<button type="button" data-c="dr-" aria-label="Посока пътник назад">‹</button><button type="button" data-c="dr+" aria-label="Посока пътник напред">›</button></div>
+</div>
+</div>
+<div class="cp-temp"><button type="button" data-c="r+" aria-label="Пътник по-топло">▲</button><button type="button" data-c="r-" aria-label="Пътник по-студено">▼</button></div>
+</div>
+<div class="cp-row cp-car">
+<button type="button" data-c="esp">ESP OFF</button>
+<button type="button" data-c="lock">Заключване</button>
+<button type="button" data-c="pdcoff">Парктроник OFF</button>
+<button type="button" data-c="hazard" class="cp-hz">Аварийни</button>
 </div>
 </div>
 <div class="pad-box" id="padBox">
@@ -256,6 +277,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     set: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
     bt: '<svg role="img" aria-label="Bluetooth" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4FB8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>',
     radio: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l10-5"/><circle cx="8" cy="14" r="2.5"/><path d="M14 12h4M14 16h4"/></svg>',
+    warn: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18h.01"/></svg>',
+    lock: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
     vol: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
     turn: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#07090D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21v-9a4 4 0 0 1 4-4h9M15 4l4 4-4 4"/></svg>'
   };
@@ -315,7 +338,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
       { id: 'readAloud', l: 'Четене на съобщения', d: 'на глас в движение' } ] }
   ];
   var ZOOMS = [{ s: 0.6, m: '500 м' }, { s: 0.8, m: '300 м' }, { s: 1, m: '200 м' }, { s: 1.4, m: '100 м' }, { s: 2, m: '50 м' }];
-  var DISTS = ['крака + лице', 'лице', 'крака', 'стъкло + крака'];
+  var DISTS = ['лице', 'лице + крака', 'крака', 'крака + стъкло'];
   // park distance control: 4 front + 4 rear sensors, each list is left -> right; null = nothing detected
   var SCN = [
     { name: 'няма', f: [null, null, null, null], r: [null, null, null, null] },
@@ -343,7 +366,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     set: { level: 'cat', cat: 0, item: 0, v: { comingHome: true, comingTime: 1, drl: true, ambient: 1, autoLock: true, driverOnly: false, lockBeep: true, foldMirrors: true, tiltMirror: true, autoWipers: true, brightness: 0, units: 0, clock: 0, bt: true, wifi: true, autoConnect: true, readAloud: true } },
     reverse: false, camManual: false, camView: 0, traj: true, beepMuted: false,
     driving: false, dark: 0, volume: 12, muted: false, pop: null,
-    clim: { l: 21.5, r: 22, fan: 3, auto: true, ac: true, recirc: false, dist: 0, dual: true, defrost: false }, climHi: null,
+    clim: { l: 21.5, r: 22, fan: 3, auto: true, recirc: false, dl: 1, dr: 1, front: false, rear: false }, climHi: null,
+    car: { esp: true, locked: false, pdcOff: false, hazard: false },
     pdc: 1, pdcDismissed: false
   };
 
@@ -354,8 +378,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
   function mmss(sec) { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
   function popRaw(html, ms) { S.pop = { html: html, until: Date.now() + (ms || 2200) }; }
   function toast(text, ms) { popRaw('<div class="pv" style="font-size:17px">' + text + '</div>', ms); }
-  function pop(title, value, bar, icon) {
-    popRaw((icon ? '<span style="color:var(--accent);display:flex">' + icon + '</span>' : '') +
+  function pop(title, value, bar, icon, color) {
+    popRaw((icon ? '<span style="color:' + (color || 'var(--accent)') + ';display:flex">' + icon + '</span>' : '') +
       '<div style="flex:1;min-width:120px"><div class="pt">' + title + '</div><div class="pv">' + value + '</div>' +
       (bar != null ? '<div class="pbar"><i style="width:' + Math.round(bar * 100) + '%"></i></div>' : '') + '</div>');
   }
@@ -380,14 +404,15 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
   }
   function pdcColor(d) { return d == null ? 'var(--muted)' : d < 0.4 ? '#FF5A5F' : d < 0.8 ? '#FF9F43' : '#FFD166'; }
   function pdcClosest(only) {
-    var best = null, sc = SCN[S.pdc];
+    var best = null, sc = curScn();
     [['f', 'отпред'], ['r', 'отзад']].forEach(function (p) {
       if (only && only !== p[0]) return;
       sc[p[0]].forEach(function (d) { if (d != null && (!best || d < best.d)) best = { d: d, side: p[1] }; });
     });
     return best;
   }
-  function pdcFront() { return SCN[S.pdc].f.some(function (d) { return d != null; }); }
+  function curScn() { return S.car.pdcOff ? SCN[0] : SCN[S.pdc]; }
+  function pdcFront() { return curScn().f.some(function (d) { return d != null; }); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function unreadCount() { return S.convs.filter(function (c) { return c.unread; }).length; }
   function speak(text) {
@@ -408,7 +433,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
       'L' + ep(cx, cy, r1, a2) + 'A' + (r1 * 1.2).toFixed(1) + ' ' + (r1 * 0.9).toFixed(1) + ' 0 0 0 ' + ep(cx, cy, r1, a1) + 'Z" fill="' + fill + '"/>';
   }
   function pdcSVG(w, h, showPath) {
-    var sc = SCN[S.pdc], out = '';
+    var sc = curScn(), out = '';
     var cl = pdcClosest();
     out += '<svg width="' + w + '" height="' + h + '" viewBox="0 0 300 520" role="img" aria-label="Парктроник: ' + (cl ? 'най-близо ' + fmtM(cl.d) + ' ' + cl.side : 'няма препятствия') + '">';
     if (showPath) out += '<defs><linearGradient id="pdcPath" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9F43" stop-opacity=".5"/><stop offset="1" stop-color="#FF9F43" stop-opacity="0"/></linearGradient></defs><path d="M122 392Q116 460 100 520H200Q184 460 178 392Z" fill="url(#pdcPath)"/>';
@@ -421,7 +446,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
         var corner = i === 0 || i === 3, range = corner ? 0.9 : 1.5;
         var hit = d == null ? -1 : clamp(Math.floor(d / range * 6), 0, 5);
         for (var k = 0; k < 6; k++) {
-          var r1 = 50 + k * 12, fill = hit < 0 ? '#3A4250' : (k === hit ? pdcColor(d) : '#232A35');
+          // switched off from the panel: all zones dimmed
+          var r1 = 50 + k * 12, fill = S.car.pdcOff ? '#1E242E' : hit < 0 ? '#3A4250' : (k === hit ? pdcColor(d) : '#232A35');
           out += sector(g.cx, g.cy, g.ang[i][0], g.ang[i][1], r1, r1 + 9, fill);
         }
       });
@@ -431,7 +457,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
       '<rect x="116" y="134" width="17" height="5" rx="2" fill="#FFF3C4"/><rect x="167" y="134" width="17" height="5" rx="2" fill="#FFF3C4"/>' +
       '<path d="M118 180q32-14 64 0l-5 34q-27-8-54 0z" fill="#1B2230"/><rect x="121" y="218" width="58" height="96" rx="8" fill="#BAC0C9"/>' +
       '<path d="M122 320q28 6 56 0l4 28q-32 10-64 0z" fill="#1B2230"/>' +
-      '<rect x="116" y="382" width="17" height="4" rx="2" fill="#E5383B"/><rect x="167" y="382" width="17" height="4" rx="2" fill="#E5383B"/></svg>';
+      '<rect x="116" y="382" width="17" height="4" rx="2" fill="#E5383B"/><rect x="167" y="382" width="17" height="4" rx="2" fill="#E5383B"/>' +
+      '</svg>';
     return out;
   }
 
@@ -602,20 +629,20 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 
   R.clim = function () {
     var c = S.clim, hi = S.climHi && Date.now() < S.climHi.until ? S.climHi.f : '';
-    function zone(label, t, on) {
-      return '<div class="card' + (on ? ' f' : '') + '" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px"><span style="font-size:15px;color:var(--sub)">' + label + '</span><span style="font-size:54px;font-weight:700;font-variant-numeric:tabular-nums">' + fmtT(t) + '</span><span style="font-size:13px;color:var(--sub)">' + (c.dual ? 'отделна зона' : 'MONO · еднаква') + '</span></div>';
+    var ring = 'box-shadow:0 0 0 2px var(--accent);border-radius:10px;';
+    function zone(label, t, d, onT, onD) {
+      return '<div class="card' + (onT ? ' f' : '') + '" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px"><span style="font-size:15px;color:var(--sub)">' + label + '</span><span style="font-size:54px;font-weight:700;font-variant-numeric:tabular-nums">' + fmtT(t) + '</span>' +
+        '<span style="padding:4px 10px;font-size:15px;font-weight:600;color:#C5CDD8;' + (onD ? ring : '') + '">' + (c.front ? 'стъкло' : DISTS[d]) + '</span></div>';
     }
     function chip(label, on, key) {
       return '<span style="padding:6px 10px;border-radius:9px;font-size:14px;font-weight:600;background:' + (on ? 'var(--s-focus)' : '#1A202A') + ';color:' + (on ? 'var(--accent)' : 'var(--muted)') + ';' + (hi === key ? 'box-shadow:0 0 0 2px var(--accent);' : '') + '">' + label + '</span>';
     }
-    var ring = 'box-shadow:0 0 0 2px var(--accent);border-radius:10px;';
-    var html = zone('Шофьор', c.l, hi === 'l' || hi === 'both') +
+    var html = zone('Шофьор', c.l, c.dl, hi === 'l', hi === 'dl') +
       '<div class="card" style="width:250px;flex:none;display:flex;flex-direction:column;gap:12px;padding:16px">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px;' + (hi === 'fan' || hi === 'auto' ? ring : '') + '"><span style="font-size:24px;font-weight:700;color:' + (c.auto ? 'var(--accent)' : 'var(--fg)') + '">' + (c.auto ? 'AUTO' : 'Ръчно') + '</span>' + fanBars(c.fan, 30) + '</div>' +
       '<span style="font-size:13px;color:var(--sub)">Вентилатор: ' + (c.fan ? 'степен ' + c.fan + ' от 7' : 'изключен') + '</span>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:6px">' + chip('A/C', c.ac, 'ac') + chip('Рециркулация', c.recirc, 'recirc') + chip(c.dual ? 'DUAL' : 'MONO', c.dual, 'dual') + chip('Размразяване', c.defrost, 'defrost') + '</div>' +
-      '<div style="display:flex;justify-content:space-between;font-size:15px;padding:4px;' + (hi === 'dist' ? ring : '') + '"><span style="color:var(--sub)">Посока</span><span style="font-weight:600">' + (c.defrost ? 'стъкло' : DISTS[c.dist]) + '</span></div></div>' +
-      zone('Пътник', c.r, hi === 'r' || hi === 'both');
+      '<div style="display:flex;flex-wrap:wrap;gap:6px">' + chip('Предно стъкло', c.front, 'front') + chip('Задно стъкло', c.rear, 'rear') + chip(c.recirc ? 'Рециркулация' : 'Външен въздух', c.recirc, 'recirc') + '</div></div>' +
+      zone('Пътник', c.r, c.dr, hi === 'r', hi === 'dr');
     return { body: html, hint: hint(['Настройва се от панела на климатика', 'на другите екрани промяната излиза в малък прозорец', kb('ESC') + ' назад']) };
   };
 
@@ -627,7 +654,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
       '<g stroke-width="6" stroke-linecap="round"><path d="M140 400 170 340M460 400 430 340" stroke="#FF5A5F"/><path d="M170 340 210 260M430 340 390 260" stroke="#FFD166"/><path d="M210 260 250 180M390 260 350 180" stroke="#3DD68C"/></g>' +
       '<g stroke-width="5" stroke-linecap="round"><path d="M170 340H198M402 340H430" stroke="#FF5A5F"/><path d="M210 260H232M368 260H390" stroke="#FFD166"/><path d="M250 180H268M332 180H350" stroke="#3DD68C"/></g>' + traj +
       '<path d="M0 400V384Q300 366 600 384V400Z" fill="#0B0E13"/><g font-family="Inter,sans-serif" font-size="13" font-weight="700"><text x="204" y="336" fill="#FF8A8E">0,5 м</text><text x="238" y="256" fill="#FFD166">1 м</text><text x="274" y="176" fill="#3DD68C">2 м</text></g></svg>' +
-      (rear ? '<div style="position:absolute;right:12px;top:12px;display:flex;align-items:baseline;gap:4px;padding:8px 14px;border-radius:12px;background:' + pdcColor(rear.d) + ';color:#07090D"><span style="font-size:28px;font-weight:700">' + fmtM(rear.d).replace(' м', '') + '</span><span style="font-size:15px;font-weight:700">м</span></div>' : '<div style="position:absolute;right:12px;top:12px;padding:8px 14px;border-radius:12px;background:#123222;color:var(--ok);font-size:16px;font-weight:700">Свободно</div>') +
+      (S.car.pdcOff ? '<div style="position:absolute;right:12px;top:12px;padding:8px 14px;border-radius:12px;background:#2A1E10;color:var(--warn);font-size:16px;font-weight:700">Парктроник изкл.</div>' : rear ? '<div style="position:absolute;right:12px;top:12px;display:flex;align-items:baseline;gap:4px;padding:8px 14px;border-radius:12px;background:' + pdcColor(rear.d) + ';color:#07090D"><span style="font-size:28px;font-weight:700">' + fmtM(rear.d).replace(' м', '') + '</span><span style="font-size:15px;font-weight:700">м</span></div>' : '<div style="position:absolute;right:12px;top:12px;padding:8px 14px;border-radius:12px;background:#123222;color:var(--ok);font-size:16px;font-weight:700">Свободно</div>') +
       '<div class="glass" style="position:absolute;left:12px;top:12px;padding:8px 12px;border-radius:10px;font-size:14px;font-weight:600">Камера · ' + views[S.camView] + (S.beepMuted ? ' · <span style="color:var(--warn)">без сигнал</span>' : '') + '</div></section>' +
       '<section style="width:210px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;background:#0F141B;border-left:1px solid var(--line)"><span style="font-size:14px;font-weight:600;color:var(--sub)">Парктроник</span>' +
       pdcSVG(196, 340, S.traj && S.reverse) + '</section>';
@@ -636,7 +663,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
   };
 
   R.pdc = function () {
-    var sc = SCN[S.pdc], cl = pdcClosest();
+    var sc = curScn(), cl = pdcClosest();
     function rows(arr, title) {
       return '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:var(--sub)">' + title + '</span><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px">' +
         arr.map(function (d) { return '<span style="text-align:center;padding:6px 0;border-radius:8px;background:#1A202A;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:' + pdcColor(d) + '">' + (d == null ? '—' : fmtM(d).replace(' м', '')) + '</span>'; }).join('') + '</div></div>';
@@ -996,26 +1023,38 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 
   function climSummary(f) {
     var c = S.clim;
-    function zone(label, t, on) { return '<div class="cz' + (on ? ' hi' : '') + '"><span class="pt">' + label + '</span><span class="pv">' + fmtT(t) + '</span></div>'; }
-    var extra = { ac: ['A/C', c.ac ? 'вкл.' : 'изкл.'], recirc: ['Рециркулация', c.recirc ? 'вкл.' : 'изкл.'], dist: ['Посока', DISTS[c.dist]], dual: ['Зони', c.dual ? 'DUAL' : 'MONO'], defrost: ['Размразяване', c.defrost ? 'вкл.' : 'изкл.'], auto: ['Режим', 'AUTO'] }[f];
-    return '<div class="climpop">' + zone('Шофьор', c.l, f === 'l' || f === 'both') +
+    function zone(label, t, d, onT, onD) {
+      return '<div class="cz' + (onT || onD ? ' hi' : '') + '"><span class="pt">' + label + '</span><span class="pv">' + fmtT(t) + '</span><span class="pt"' + (onD ? ' style="color:var(--fg);font-weight:600"' : '') + '>' + (c.front ? 'стъкло' : DISTS[d]) + '</span></div>';
+    }
+    var extra = { front: ['Предно стъкло', c.front ? 'вкл.' : 'изкл.'], rear: ['Задно стъкло', c.rear ? 'вкл.' : 'изкл.'], recirc: ['Въздух', c.recirc ? 'рециркулация' : 'външен'], auto: ['Режим', 'AUTO'] }[f];
+    return '<div class="climpop">' + zone('Шофьор', c.l, c.dl, f === 'l', f === 'dl') +
       '<div class="cz' + (f === 'fan' ? ' hi' : '') + '">' + fanBars(c.fan, 18) + '<span class="pt" style="margin-top:4px">' + (c.auto ? 'AUTO' : (c.fan ? 'степен ' + c.fan : 'изкл.')) + '</span></div>' +
-      zone('Пътник', c.r, f === 'r' || f === 'both') +
+      zone('Пътник', c.r, c.dr, f === 'r', f === 'dr') +
       (extra ? '<div class="cz hi"><span class="pt">' + extra[0] + '</span><span class="pv" style="font-size:18px">' + extra[1] + '</span></div>' : '') + '</div>';
+  }
+  // the bottom row of the panel: car functions that only report their state to the screen
+  function carKey(k) {
+    var car = S.car;
+    if (k === 'esp') { car.esp = !car.esp; pop('ESP', car.esp ? 'включен' : 'изключен', null, ICON.warn, car.esp ? 'var(--ok)' : 'var(--warn)'); }
+    if (k === 'lock') { car.locked = !car.locked; pop('Централно заключване', car.locked ? 'вратите са заключени' : 'вратите са отключени', null, ICON.lock); }
+    if (k === 'pdcoff') { car.pdcOff = !car.pdcOff; S.pdcDismissed = false; pop('Парктроник', car.pdcOff ? 'изключен' : 'включен', null, ICON.warn, car.pdcOff ? 'var(--warn)' : 'var(--ok)'); }
+    if (k === 'hazard') { car.hazard = !car.hazard; pop('Аварийни светлини', car.hazard ? 'включени' : 'изключени', null, ICON.warn, car.hazard ? 'var(--bad)' : 'var(--sub)'); }
   }
   function climKey(k) {
     var c = S.clim, f = k;
     if (S.dark === 2) S.dark = 0;
+    if (k === 'esp' || k === 'lock' || k === 'pdcoff' || k === 'hazard') { carKey(k); render(); return; }
     switch (k) {
-      case 'l-': case 'l+': c.l = clamp(c.l + (k === 'l+' ? 0.5 : -0.5), 16, 28); if (!c.dual) c.r = c.l; f = c.dual ? 'l' : 'both'; break;
-      case 'r-': case 'r+': c.r = clamp(c.r + (k === 'r+' ? 0.5 : -0.5), 16, 28); c.dual = true; f = 'r'; break;
+      case 'l-': case 'l+': c.l = clamp(c.l + (k === 'l+' ? 0.5 : -0.5), 16, 28); f = 'l'; break;
+      case 'r-': case 'r+': c.r = clamp(c.r + (k === 'r+' ? 0.5 : -0.5), 16, 28); f = 'r'; break;
       case 'fan-': case 'fan+': c.fan = clamp(c.fan + (k === 'fan+' ? 1 : -1), 0, 7); c.auto = false; f = 'fan'; break;
-      case 'auto': c.auto = true; c.fan = 3; c.defrost = false; break;
-      case 'ac': c.ac = !c.ac; break;
-      case 'recirc': c.recirc = !c.recirc; break;
-      case 'dist': c.dist = (c.dist + 1) % DISTS.length; c.auto = false; c.defrost = false; break;
-      case 'dual': c.dual = !c.dual; if (!c.dual) c.r = c.l; break;
-      case 'defrost': c.defrost = !c.defrost; if (c.defrost) { c.fan = 6; c.auto = false; } break;
+      case 'auto': c.auto = true; c.fan = 3; c.front = false; break;
+      case 'front': c.front = !c.front; if (c.front) { c.fan = 6; c.auto = false; } break;
+      case 'rear': c.rear = !c.rear; break;
+      case 'recirc': c.recirc = true; f = 'recirc'; break;
+      case 'fresh': c.recirc = false; f = 'recirc'; break;
+      case 'dl-': case 'dl+': c.dl = (c.dl + (k === 'dl+' ? 1 : DISTS.length - 1)) % DISTS.length; c.auto = false; c.front = false; f = 'dl'; break;
+      case 'dr-': case 'dr+': c.dr = (c.dr + (k === 'dr+' ? 1 : DISTS.length - 1)) % DISTS.length; c.auto = false; c.front = false; f = 'dr'; break;
     }
     // on the climate screen the change is highlighted in place, elsewhere a small window shows it
     if (activeScreen() === 'clim') { S.climHi = { f: f, until: Date.now() + 1500 }; S.pop = null; }
