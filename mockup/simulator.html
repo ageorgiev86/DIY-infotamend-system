@@ -97,6 +97,12 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 .dpad{position:relative;width:236px;height:236px;border-radius:118px;background:#2A2E35}
 .dpad .k{position:absolute}
 .rot{position:absolute;width:40px;height:40px;font-size:18px}
+/* rotary encoders: the knurled ring and the notch turn, the label stays upright */
+[data-enc]{touch-action:none;cursor:grab}
+[data-enc]:active{cursor:grabbing}
+.ring{position:absolute;inset:0;border-radius:50%;pointer-events:none;transform:rotate(var(--a,0deg));background:repeating-conic-gradient(rgba(255,255,255,.10) 0 3deg,transparent 3deg 10deg);-webkit-mask:radial-gradient(circle,transparent 66%,#000 67%);mask:radial-gradient(circle,transparent 66%,#000 67%)}
+.notch{position:absolute;inset:0;pointer-events:none;transform:rotate(var(--a,0deg))}
+.notch i{position:absolute;left:50%;top:4px;width:4px;height:11px;margin-left:-2px;border-radius:2px;background:var(--keyfn)}
 @media (prefers-reduced-motion: reduce){.k:active,.k.hit{transform:none}}
 </style>
 </head>
@@ -104,7 +110,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 <div class="wrap">
 <div class="intro">
 <h1>Симулатор на интерфейса с клавиатура RT3</h1>
-<p>Натискайте бутоните на клавиатурата под екрана. Централното копче се върти със стрелките ↺ ↻ или с колелцето на мишката, а натискането му е OK. На компютър работи и клавиатурата, вижте списъка най-долу. Всички стойности са примерни.</p>
+<p>Натискайте бутоните на клавиатурата под екрана. Двете копчета са въртящи се енкодери: VOL за звука и копчето в средата на стрелките. Хванете копчето с мишката или с пръст и го завъртете в кръг, или ползвайте колелцето на мишката. Всяко щракване е една стъпка, а краткото натискане е бутон (OK или без звук). На компютър работи и клавиатурата, вижте списъка най-долу. Всички стойности са примерни.</p>
 </div>
 <div class="screen-box" id="screenBox"><div class="screen" id="screen" aria-live="polite"></div></div>
 <div class="sim" role="group" aria-label="Симулация на автомобила">
@@ -117,7 +123,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 <div class="pad" id="pad">
 <div class="prow">
 <button type="button" class="k round" data-k="vol-" style="width:36px;height:36px" aria-label="Намали звука">−</button>
-<div class="cap"><button type="button" class="k round" id="volKnob" data-k="volpress" style="width:68px;height:68px;border:4px solid #262A31">VOL</button><span class="fn">Звук · натисни: без звук</span></div>
+<div class="cap"><button type="button" class="k round" id="volKnob" data-k="volpress" data-enc="vol" aria-label="Копче за звука: въртене сила на звука, натискане без звук" style="position:relative;width:68px;height:68px;border:4px solid #262A31">VOL<span class="ring" aria-hidden="true"></span><span class="notch" aria-hidden="true"><i></i></span></button><span class="fn">Върти: звук · натисни: без звук</span></div>
 <button type="button" class="k round" data-k="vol+" style="width:36px;height:36px;margin-right:12px" aria-label="Увеличи звука">+</button>
 <button type="button" class="k" data-k="source" style="width:110px;height:58px">SOURCE<span class="fn">Източник</span></button>
 <button type="button" class="k" data-k="eq" style="width:110px;height:58px">♫<span class="fn">Еквалайзер</span></button>
@@ -149,7 +155,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 <button type="button" class="k" data-k="down" style="left:88px;bottom:8px;width:60px;height:52px;font-size:16px" aria-label="Надолу">▼</button>
 <button type="button" class="k" data-k="left" style="left:8px;top:92px;width:52px;height:52px;font-size:16px" aria-label="Наляво">◄</button>
 <button type="button" class="k" data-k="right" style="right:8px;top:92px;width:52px;height:52px;font-size:16px" aria-label="Надясно">►</button>
-<button type="button" class="k round" id="knob" data-k="ok" style="left:68px;top:68px;width:100px;height:100px;border:4px solid #3A3F47;font-size:17px">OK<span class="fn">колелце: върти</span></button>
+<button type="button" class="k round" id="knob" data-k="ok" data-enc="nav" aria-label="Централно копче: въртене избор, натискане OK" style="left:68px;top:68px;width:100px;height:100px;border:4px solid #3A3F47;font-size:17px">OK<span class="fn">върти · натисни</span><span class="ring" aria-hidden="true"></span><span class="notch" aria-hidden="true"><i></i></span></button>
 <button type="button" class="k round rot" data-k="rotl" style="left:4px;bottom:4px" aria-label="Завърти копчето наляво">↺</button>
 <button type="button" class="k round rot" data-k="rotr" style="right:4px;bottom:4px" aria-label="Завърти копчето надясно">↻</button>
 </div>
@@ -677,15 +683,72 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
   }
 
   /* ---------------- wiring ---------------- */
-  pad.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-k]');
-    if (b) press(b.getAttribute('data-k'));
-  });
-  function wheelTo(el, up, down) {
-    el.addEventListener('wheel', function (e) { e.preventDefault(); press(e.deltaY < 0 ? up : down); }, { passive: false });
+  /* Rotary encoders. One detent = 18 degrees (20 steps per turn).
+     Clockwise: centre knob = next item / zoom in, VOL = louder. */
+  var STEP = 18;
+  var ENC = {
+    nav: { cw: 'rotr', ccw: 'rotl', press: 'ok', a: 0, wheelUp: -1 },
+    vol: { cw: 'vol+', ccw: 'vol-', press: 'volpress', a: 0, wheelUp: 1 }
+  };
+  function paintEnc(id) {
+    var el = pad.querySelector('[data-enc="' + id + '"]');
+    el.style.setProperty('--a', ENC[id].a + 'deg');
   }
-  wheelTo(document.getElementById('knob'), 'rotl', 'rotr');
-  wheelTo(document.getElementById('volKnob'), 'vol+', 'vol-');
+  function turn(id, dir) {
+    var e = ENC[id];
+    e.a = Math.round(e.a / STEP) * STEP + dir * STEP;
+    paintEnc(id);
+    press(dir > 0 ? e.cw : e.ccw);
+  }
+  // every input goes through here, so the helper buttons and the PC keys turn the knobs too
+  function input(k) {
+    if (k === 'rotr') turn('nav', 1);
+    else if (k === 'rotl') turn('nav', -1);
+    else if (k === 'vol+') turn('vol', 1);
+    else if (k === 'vol-') turn('vol', -1);
+    else press(k);
+  }
+  Array.prototype.forEach.call(pad.querySelectorAll('[data-enc]'), function (el) {
+    var id = el.getAttribute('data-enc'), e = ENC[id], drag = null;
+    function angle(ev) { return Math.atan2(ev.clientY - drag.cy, ev.clientX - drag.cx) * 180 / Math.PI; }
+    el.addEventListener('pointerdown', function (ev) {
+      var r = el.getBoundingClientRect();
+      drag = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, acc: 0, moved: 0, start: Math.round(e.a / STEP) * STEP, steps: 0 };
+      drag.last = angle(ev);
+      el.setPointerCapture(ev.pointerId);
+      ev.preventDefault();
+    });
+    el.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      var a = angle(ev), d = a - drag.last;
+      if (d > 180) d -= 360;
+      if (d < -180) d += 360;
+      drag.last = a; drag.acc += d; drag.moved += Math.abs(d);
+      e.a += d;
+      paintEnc(id);
+      // small tolerance so a turn of exactly one detent always counts
+      while (drag.acc >= STEP - 1) { drag.acc -= STEP; drag.steps++; press(e.cw); }
+      while (drag.acc <= -(STEP - 1)) { drag.acc += STEP; drag.steps--; press(e.ccw); }
+    });
+    el.addEventListener('pointerup', function () {
+      if (!drag) return;
+      var click = drag.moved < 8;
+      // the notch settles on the detent that matches the steps sent
+      e.a = drag.start + drag.steps * STEP;
+      drag = null;
+      paintEnc(id);
+      if (click) press(e.press);
+    });
+    el.addEventListener('pointercancel', function () { drag = null; });
+    el.addEventListener('wheel', function (ev) { ev.preventDefault(); turn(id, ev.deltaY < 0 ? e.wheelUp : -e.wheelUp); }, { passive: false });
+  });
+  pad.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-k]');
+    if (!b) return;
+    // encoders handle mouse and touch themselves; a keyboard click (detail 0) still counts as a press
+    if (b.hasAttribute('data-enc') && ev.detail !== 0) return;
+    input(b.getAttribute('data-k'));
+  });
 
   var simRev = document.getElementById('simRev');
   var simDrive = document.getElementById('simDrive');
@@ -722,7 +785,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     // Enter on a focused page button should keep working as that button
     if (key === 'Enter' && document.activeElement && document.activeElement.closest && document.activeElement.closest('.sim, summary')) return;
     e.preventDefault();
-    press(k);
+    input(k);
     var btn = pad.querySelector('[data-k="' + k + '"]');
     if (btn) { btn.classList.add('hit'); setTimeout(function () { btn.classList.remove('hit'); }, 120); }
   });
