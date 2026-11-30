@@ -160,7 +160,7 @@ ScreenBase {
             color: "#0F141B"
             PdcView {
                 anchors.centerIn: parent
-                width: 226; height: 392
+                width: 262; height: 392
                 front: Car.pdcFront; rear: Car.pdcRear; off: Car.pdcOff
                 showPath: overlay.trajectory && Car.reverse
             }

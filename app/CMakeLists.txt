@@ -50,6 +50,8 @@ qt_add_executable(rt3ui
 
 set_source_files_properties(qml/Theme.qml qml/Audio.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
+# parking sensor picture cut into pieces (app/tools/pdc_slices.py)
+file(GLOB PDC_PIECES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/qml/images/pdc/seg-*.png)
 qt_add_qml_module(rt3ui
     URI Rt3Ui
     VERSION 1.0
@@ -80,6 +82,11 @@ qt_add_qml_module(rt3ui
         qml/screens/MessagesScreen.qml
         qml/components/CallOverlay.qml
         qml/components/CameraView.qml
+        qml/images/pdc/pieces.js
+    RESOURCES
+        qml/images/pdc/car.png
+        qml/images/pdc/off.png
+        ${PDC_PIECES}
 )
 
 # The generated QML type registration includes the headers by name; the keypad

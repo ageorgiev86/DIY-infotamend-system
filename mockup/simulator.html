@@ -437,53 +437,27 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
   }
   function go(scr) { if (scr !== S.screen) { S.prev = S.screen; S.screen = scr; } }
 
-  /* 8-zone parktronic: each sensor has 3 bands, red (near), orange, green (far).
-     They light from the outside in up to the obstacle's band; the rest stay dim.
-     Same drawing as app/qml/components/PdcView.qml. */
-  var PDC_BANDS = ['#E53935', '#F7941D', '#43A047'];
-  var PDC_GROUPS = [
-    { cx: 150, cy: 175, sx: 1.0, radii: [[54, 70], [75, 91], [96, 114]], ang: [[180, 222], [226, 268], [272, 314], [318, 360]] },
-    { cx: 150, cy: 325, sx: 1.3, radii: [[74, 90], [95, 111], [116, 134]], ang: [[120, 142], [92, 116], [64, 88], [38, 60]] }
-  ];
-  var PDC_CAR = [
-    ['M102 202l-12 3q-3 1-2 4l1 3 13-2z', '#C9CED6', ''],
-    ['M198 202l12 3q3 1 2 4l-1 3-13-2z', '#C9CED6', ''],
-    ['M150 132C120 132 105 141 104 162L102 358Q102 386 124 388H176Q198 386 198 358L196 162C195 141 180 132 150 132Z', '#E6E9EE', '#8E959F'],
-    ['M110 152Q115 143 127 140L129 147Q117 149 112 156Z', '#FFF3C4', ''],
-    ['M190 152Q185 143 173 140L171 147Q183 149 188 156Z', '#FFF3C4', ''],
-    ['M112 198Q150 184 188 198L181 238Q150 231 119 238Z', '#262C36', ''],
-    ['M106 208L114 242L114 328L107 338Z', '#3A414C', ''],
-    ['M194 208L186 242L186 328L193 338Z', '#3A414C', ''],
-    ['M119 242Q150 236 181 242L181 330Q150 334 119 330Z', '#F4F6F8', '#C4C9D0'],
-    ['M117 337Q150 342 183 337L188 362Q150 369 112 362Z', '#262C36', ''],
-    ['M104 368L118 373L118 382L107 382Z', '#E5383B', ''],
-    ['M196 368L182 373L182 382L193 382Z', '#E5383B', '']
-  ];
-  function ep(g, r, a) { var t = a * Math.PI / 180; return (g.cx + r * g.sx * Math.cos(t)).toFixed(1) + ' ' + (g.cy + r * Math.sin(t)).toFixed(1); }
-  function sector(g, a1, a2, r1, r2, fill, op) {
-    return '<path d="M' + ep(g, r2, a1) + 'A' + (r2 * g.sx).toFixed(1) + ' ' + r2 + ' 0 0 1 ' + ep(g, r2, a2) +
-      'L' + ep(g, r1, a2) + 'A' + (r1 * g.sx).toFixed(1) + ' ' + r1 + ' 0 0 0 ' + ep(g, r1, a1) + 'Z" fill="' + fill + '" fill-opacity="' + op + '"/>';
-  }
+  /* 8-zone parktronic made from the parking sensor picture (mockup/source/parktronic.jpg),
+     cut into the car and its arc pieces by app/tools/pdc_slices.py (images in img/pdc/).
+     Each sensor has red (near), orange and green (far) pieces; they light from the
+     outside in up to the obstacle's distance, the rest stay dim. Same as PdcView.qml. */
+  var PDC = {"size":[419,630],"car":{"file":"car.png","x":112,"y":85,"w":197,"h":415},"pieces":[{"file":"seg-00.png","x":4,"y":533,"w":115,"h":92,"end":"r","sensor":0,"level":2},{"file":"seg-01.png","x":25,"y":63,"w":59,"h":110,"end":"f","sensor":0,"level":2},{"file":"seg-02.png","x":31,"y":521,"w":96,"h":76,"end":"r","sensor":0,"level":2},{"file":"seg-03.png","x":49,"y":80,"w":51,"h":94,"end":"f","sensor":0,"level":2},{"file":"seg-04.png","x":50,"y":507,"w":88,"h":71,"end":"r","sensor":0,"level":1},{"file":"seg-05.png","x":67,"y":90,"w":51,"h":87,"end":"f","sensor":0,"level":1},{"file":"seg-06.png","x":69,"y":497,"w":77,"h":60,"end":"r","sensor":0,"level":1},{"file":"seg-07.png","x":79,"y":4,"w":129,"h":62,"end":"f","sensor":1,"level":2},{"file":"seg-08.png","x":213,"y":4,"w":128,"h":62,"end":"f","sensor":2,"level":2},{"file":"seg-09.png","x":90,"y":106,"w":43,"h":72,"end":"f","sensor":0,"level":0},{"file":"seg-10.png","x":94,"y":489,"w":59,"h":46,"end":"r","sensor":0,"level":0},{"file":"seg-11.png","x":95,"y":27,"w":113,"h":55,"end":"f","sensor":1,"level":2},{"file":"seg-12.png","x":213,"y":27,"w":112,"h":55,"end":"f","sensor":2,"level":2},{"file":"seg-13.png","x":108,"y":46,"w":100,"h":53,"end":"f","sensor":1,"level":1},{"file":"seg-14.png","x":213,"y":46,"w":98,"h":54,"end":"f","sensor":2,"level":1},{"file":"seg-15.png","x":125,"y":66,"w":83,"h":47,"end":"f","sensor":1,"level":0},{"file":"seg-16.png","x":213,"y":66,"w":82,"h":48,"end":"f","sensor":2,"level":0},{"file":"seg-17.png","x":130,"y":587,"w":78,"h":27,"end":"r","sensor":1,"level":2},{"file":"seg-18.png","x":213,"y":587,"w":76,"h":27,"end":"r","sensor":2,"level":2},{"file":"seg-19.png","x":135,"y":562,"w":73,"h":32,"end":"r","sensor":1,"level":1},{"file":"seg-20.png","x":213,"y":562,"w":71,"h":31,"end":"r","sensor":2,"level":1},{"file":"seg-21.png","x":143,"y":541,"w":65,"h":31,"end":"r","sensor":1,"level":1},{"file":"seg-22.png","x":213,"y":541,"w":63,"h":31,"end":"r","sensor":2,"level":1},{"file":"seg-23.png","x":152,"y":521,"w":56,"h":29,"end":"r","sensor":1,"level":0},{"file":"seg-24.png","x":213,"y":522,"w":55,"h":27,"end":"r","sensor":2,"level":0},{"file":"seg-25.png","x":266,"y":489,"w":59,"h":46,"end":"r","sensor":3,"level":0},{"file":"seg-26.png","x":274,"y":498,"w":75,"h":60,"end":"r","sensor":3,"level":1},{"file":"seg-27.png","x":282,"y":509,"w":87,"h":69,"end":"r","sensor":3,"level":1},{"file":"seg-28.png","x":287,"y":107,"w":44,"h":72,"end":"f","sensor":3,"level":0},{"file":"seg-29.png","x":293,"y":522,"w":95,"h":74,"end":"r","sensor":3,"level":2},{"file":"seg-30.png","x":301,"y":534,"w":114,"h":92,"end":"r","sensor":3,"level":2},{"file":"seg-31.png","x":303,"y":92,"w":49,"h":86,"end":"f","sensor":3,"level":1},{"file":"seg-32.png","x":321,"y":80,"w":51,"h":95,"end":"f","sensor":3,"level":2},{"file":"seg-33.png","x":337,"y":65,"w":60,"h":109,"end":"f","sensor":3,"level":2}]};
   function pdcSVG(w, h, showPath) {
-    var sc = curScn(), out = '';
-    var cl = pdcClosest();
-    out += '<svg width="' + w + '" height="' + h + '" viewBox="0 0 300 520" role="img" aria-label="Парктроник: ' + (cl ? 'най-близо ' + fmtM(cl.d) + ' ' + cl.side : 'няма препятствия') + '">';
-    if (showPath) out += '<defs><linearGradient id="pdcPath" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9F43" stop-opacity=".5"/><stop offset="1" stop-color="#FF9F43" stop-opacity="0"/></linearGradient></defs><path d="M122 390Q116 460 100 520H200Q184 460 178 390Z" fill="url(#pdcPath)"/>';
-    [sc.f, sc.r].forEach(function (list, gi) {
-      var g = PDC_GROUPS[gi];
-      list.forEach(function (d, i) {
-        var corner = i === 0 || i === 3, range = corner ? 0.9 : 1.5;
+    var sc = curScn(), cl = pdcClosest(), W = PDC.size[0], H = PDC.size[1], car = PDC.car;
+    var out = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Парктроник: ' + (cl ? 'най-близо ' + fmtM(cl.d) + ' ' + cl.side : 'няма препятствия') + '">';
+    if (showPath) out += '<defs><linearGradient id="pdcPath" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9F43" stop-opacity=".5"/><stop offset="1" stop-color="#FF9F43" stop-opacity="0"/></linearGradient></defs>' +
+      '<rect x="' + (car.x + car.w * 0.18) + '" y="' + (car.y + car.h - 8) + '" width="' + (car.w * 0.64) + '" height="' + (H - car.y - car.h + 8) + '" fill="url(#pdcPath)"/>';
+    if (S.car.pdcOff) {
+      out += '<image href="img/pdc/off.png" x="0" y="0" width="' + W + '" height="' + H + '"/>';
+    } else {
+      PDC.pieces.forEach(function (p) {
+        var d = (p.end === 'f' ? sc.f : sc.r)[p.sensor];
+        var range = p.sensor === 0 || p.sensor === 3 ? 0.9 : 1.5;
         var hit = d == null ? 3 : clamp(Math.floor(d / range * 3), 0, 2);
-        for (var b = 0; b < 3; b++) {
-          // switched off from the panel: all zones grey
-          out += S.car.pdcOff ? sector(g, g.ang[i][0], g.ang[i][1], g.radii[b][0], g.radii[b][1], '#1E242E', 1)
-                              : sector(g, g.ang[i][0], g.ang[i][1], g.radii[b][0], g.radii[b][1], PDC_BANDS[b], b >= hit ? 1 : 0.16);
-        }
+        out += '<image href="img/pdc/' + p.file + '" x="' + p.x + '" y="' + p.y + '" width="' + p.w + '" height="' + p.h + '" opacity="' + (p.level >= hit ? 1 : 0.16) + '"/>';
       });
-    });
-    PDC_CAR.forEach(function (p) {
-      out += '<path d="' + p[0] + '" fill="' + p[1] + '"' + (p[2] ? ' stroke="' + p[2] + '" stroke-width="1.5"' : '') + '/>';
-    });
+    }
+    out += '<image href="img/pdc/' + car.file + '" x="' + car.x + '" y="' + car.y + '" width="' + car.w + '" height="' + car.h + '"/>';
     return out + '</svg>';
   }
 
@@ -907,7 +881,7 @@ function scene(c, opts) {
       return '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:var(--sub)">' + title + '</span><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px">' +
         arr.map(function (d) { return '<span style="text-align:center;padding:6px 0;border-radius:8px;background:#1A202A;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:' + pdcColor(d) + '">' + (d == null ? '—' : fmtM(d).replace(' м', '')) + '</span>'; }).join('') + '</div></div>';
     }
-    var html = '<section style="flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:#0F141B">' + pdcSVG(226, 392, S.reverse && S.traj) + '</section>' +
+    var html = '<section style="flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:#0F141B">' + pdcSVG(262, 392, S.reverse && S.traj) + '</section>' +
       '<section style="width:270px;flex:none;display:flex;flex-direction:column;gap:14px;padding:16px;border-left:1px solid var(--line)">' +
       '<span style="font-size:15px;font-weight:600;color:var(--sub)">8 датчика · 4 отпред, 4 отзад</span>' +
       (cl ? '<div style="display:flex;flex-direction:column;padding:12px 14px;border-radius:12px;background:' + pdcColor(cl.d) + ';color:#07090D"><span style="font-size:32px;font-weight:700">' + fmtM(cl.d) + '</span><span style="font-size:14px;font-weight:600">най-близо · ' + cl.side + '</span></div>'
