@@ -175,7 +175,14 @@ Window {
     Connections {
         target: Car
         function onClimateEvent(field) {
-            if (win.current === "climate" && !win.parkingShown) {
+            // recirculation, rear window and AUTO are not in the climate picture
+            const c = Car.climate
+            const flag = ({ recirc: ["Въздух", c.recirc ? "рециркулация" : "външен"],
+                            rear: ["Задно стъкло", c.rearDefrost ? "включено" : "изключено"],
+                            auto: ["Климатик", "AUTO"] })[field]
+            if (flag) {
+                win.showPopup(flag[0], flag[1])
+            } else if (win.current === "climate" && !win.parkingShown) {
                 climateScreen.flash(field)
             } else {
                 popups.placement = win.popupPlacement()

@@ -57,6 +57,8 @@ qt_add_qml_module(rt3ui
         qml/components/PopupLayer.qml
         qml/components/FanBars.qml
         qml/components/PdcView.qml
+        qml/components/ClimateView.qml
+        qml/components/climatescene.js
         qml/components/Icon.qml
         qml/screens/HomeScreen.qml
         qml/screens/VehicleScreen.qml
