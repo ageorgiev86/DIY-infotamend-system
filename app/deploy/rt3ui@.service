@@ -1,0 +1,24 @@
+# Starts the infotainment UI at boot, full screen, without a desktop.
+# Install:  sudo cp rt3ui@.service /etc/systemd/system/
+#           sudo systemctl enable --now rt3ui@USERNAME
+# USERNAME is the Linux user that owns the project in /home/USERNAME/diy-infotamend-system.
+
+[Unit]
+Description=RT3 infotainment UI
+After=systemd-user-sessions.service
+Conflicts=getty@tty1.service
+
+[Service]
+User=%i
+Group=%i
+SupplementaryGroups=video render input
+WorkingDirectory=/home/%i/diy-infotamend-system
+Environment=QT_QPA_PLATFORM=eglfs
+Environment=QT_QPA_EGLFS_INTEGRATION=eglfs_kms
+Environment=XDG_RUNTIME_DIR=/run/user/%U
+ExecStart=/home/%i/diy-infotamend-system/build/rt3ui --fullscreen
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
