@@ -16,8 +16,6 @@ Window {
 
     property string current: "home"
     property string previous: "home"
-    property int volume: 12
-    property bool muted: false
     property int dark: 0                 // 0 normal, 1 night (dimmed), 2 screen off
     property bool cameraManual: false
     property bool frontDismissed: false
@@ -36,8 +34,14 @@ Window {
         if (id !== current) { previous = current; current = id }
     }
 
+    // where the pop-up window goes so that it hides nothing important
+    function popupPlacement() {
+        if (parkingShown) return parking.pdcOnly ? "right" : "top"
+        // on the radio the top right corner is free; the frequency and presets stay visible
+        return current === "audio" && Audio.isRadio ? "topright" : "bottom"
+    }
     function showPopup(title, value, level) {
-        popups.placement = parkingShown ? (parking.pdcOnly ? "right" : "top") : "bottom"
+        popups.placement = popupPlacement()
         popups.show(title, value, level)
     }
 
@@ -47,17 +51,17 @@ Window {
         // keys that work everywhere, also on the parking screen
         switch (key) {
         case Rt3.VolUp: case Rt3.VolDown:
-            volume = Math.max(0, Math.min(30, volume + (key === Rt3.VolUp ? 1 : -1)))
-            muted = false
-            showPopup("Сила на звука", String(volume), volume / 30)
+            Audio.volume = Math.max(0, Math.min(30, Audio.volume + (key === Rt3.VolUp ? 1 : -1)))
+            Audio.muted = false
+            showPopup("Сила на звука", String(Audio.volume), Audio.volume / 30)
             return
         case Rt3.VolPress:
             if (parkingShown) {
                 parking.beepMuted = !parking.beepMuted
                 showPopup("Парктроник", parking.beepMuted ? "сигналът е спрян" : "сигналът е пуснат")
             } else {
-                muted = !muted
-                showPopup("Звук", muted ? "изключен" : "включен · " + volume)
+                Audio.muted = !Audio.muted
+                showPopup("Звук", Audio.muted ? "изключен" : "включен · " + Audio.volume)
             }
             return
         case Rt3.Eject:
@@ -84,11 +88,31 @@ Window {
         switch (key) {
         case Rt3.Menu: go("home"); return
         case Rt3.Nav: go("nav"); return
-        case Rt3.Audio: case Rt3.Band: go("audio"); return
+        case Rt3.Audio: go("audio"); return
+        case Rt3.Band:
+            // BAND opens the radio; on the radio it switches FM1 / FM2 / FM3
+            if (current === "audio" && Audio.isRadio) Audio.band = (Audio.band + 1) % Audio.bands.length
+            else { Audio.source = 0; Audio.playing = true; audioScreen.listIndex = -1; go("audio") }
+            return
+        case Rt3.Source:
+            Audio.source = (Audio.source + 1) % Audio.sources.length
+            audioScreen.listIndex = -1
+            if (current !== "audio") showPopup("Източник", Audio.isRadio ? "FM радио · " + Audio.radioLabel() : Audio.sources[Audio.source])
+            return
+        case Rt3.Prev: case Rt3.Next:
+            if (Audio.isRadio) Audio.seek(key === Rt3.Next ? 1 : -1)
+            else Audio.setTrack(Audio.track + (key === Rt3.Next ? 1 : -1))
+            if (current !== "audio") showPopup(Audio.isRadio ? "Радио" : "Музика", Audio.nowPlaying())
+            return
+        case Rt3.List:
+            if (current !== "audio") { go("audio"); audioScreen.toggleList(); return }
+            break
         case Rt3.Tel: case Rt3.Green: go("phone"); return
         case Rt3.Msgs: go("messages"); return
         case Rt3.Clim: go("climate"); popups.hide(); return
-        case Rt3.Eq: go("sound"); return
+        case Rt3.Eq:
+            if (current === "sound") soundScreen.nextTab(); else go("sound")
+            return
         case Rt3.Trip:
             if (current === "vehicle") vehicleScreen.nextTab(); else go("vehicle")
             return
@@ -115,7 +139,7 @@ Window {
             if (win.current === "climate" && !win.parkingShown) {
                 climateScreen.flash(field)
             } else {
-                popups.placement = win.parkingShown ? (parking.pdcOnly ? "right" : "top") : "bottom"
+                popups.placement = win.popupPlacement()
                 popups.showClimate(field)
             }
         }
@@ -127,7 +151,7 @@ Window {
         id: statusBar
         width: parent.width
         title: win.active ? win.active.title : ""
-        muted: win.muted
+        muted: Audio.muted
     }
 
     Item {
@@ -146,9 +170,9 @@ Window {
             id: navScreen; anchors.fill: parent; visible: win.current === "nav"
             title: "Навигация"; message: "Android Auto с навигацията от телефона"; stage: "предстои: етап Android Auto"
         }
-        PlaceholderScreen {
+        AudioScreen {
             id: audioScreen; anchors.fill: parent; visible: win.current === "audio"
-            title: "Аудио"; message: "FM радио, Bluetooth и USB музика"; stage: "предстои: етап Звук и Bluetooth"
+            onMessage: (title, value) => win.showPopup(title, value)
         }
         PlaceholderScreen {
             id: phoneScreen; anchors.fill: parent; visible: win.current === "phone"
@@ -158,10 +182,7 @@ Window {
             id: messagesScreen; anchors.fill: parent; visible: win.current === "messages"
             title: "Съобщения"; message: "SMS през Bluetooth, четене на глас"; stage: "предстои: етап Звук и Bluetooth"
         }
-        PlaceholderScreen {
-            id: soundScreen; anchors.fill: parent; visible: win.current === "sound"
-            title: "Звук"; message: "10-лентов еквалайзер, баланс, loudness"; stage: "предстои: етап Звук (CamillaDSP)"
-        }
+        SoundScreen { id: soundScreen; anchors.fill: parent; visible: win.current === "sound" }
         VehicleScreen { id: vehicleScreen; anchors.fill: parent; visible: win.current === "vehicle" }
         SettingsScreen { id: settingsScreen; anchors.fill: parent; visible: win.current === "settings" }
         ClimateScreen { id: climateScreen; anchors.fill: parent; visible: win.current === "climate" }

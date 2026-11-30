@@ -18,7 +18,7 @@ qt_add_executable(rt3ui
     src/rt3.h
 )
 
-set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/Theme.qml qml/Audio.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(rt3ui
     URI Rt3Ui
@@ -26,6 +26,7 @@ qt_add_qml_module(rt3ui
     QML_FILES
         qml/Main.qml
         qml/Theme.qml
+        qml/Audio.qml
         qml/components/Kb.qml
         qml/components/StatusBar.qml
         qml/components/HintBar.qml
@@ -41,6 +42,8 @@ qt_add_qml_module(rt3ui
         qml/screens/SettingsScreen.qml
         qml/screens/PlaceholderScreen.qml
         qml/screens/ParkingOverlay.qml
+        qml/screens/AudioScreen.qml
+        qml/screens/SoundScreen.qml
 )
 
 # The generated QML type registration includes the headers by name.

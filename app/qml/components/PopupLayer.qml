@@ -6,7 +6,7 @@ import Rt3Ui
 Item {
     id: layer
 
-    // "bottom" normally, "top" / "right" where the bottom would hide something.
+    // "bottom" normally; "top", "right" or "topright" where the bottom would hide something.
     property string placement: "bottom"
 
     property string mode: ""        // "", "simple", "climate"
@@ -35,8 +35,10 @@ Item {
         radius: 16
         color: "#F7141922"
         border.color: "#2F3A49"
-        x: layer.placement === "right" ? layer.width - width - 14 : (layer.width - width) / 2
-        y: layer.placement === "top" ? Theme.barHeight + 66 : layer.height - Theme.hintHeight - 14 - height
+        x: layer.placement === "right" || layer.placement === "topright" ? layer.width - width - 14 : (layer.width - width) / 2
+        y: layer.placement === "top" ? Theme.barHeight + 66
+         : layer.placement === "topright" ? Theme.barHeight + 14
+         : layer.height - Theme.hintHeight - 14 - height
 
         Item {
             id: content

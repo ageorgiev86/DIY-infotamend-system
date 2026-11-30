@@ -18,7 +18,7 @@ ScreenBase {
     readonly property var tiles: [
         { id: "nav", t: "Навигация", k: "NAV", s: "Android Auto — предстои",
           icon: "M3 11 22 2l-9 19-2-8z" },
-        { id: "audio", t: "Аудио", k: "AUDIO", s: "Радио и музика — предстои",
+        { id: "audio", t: "Аудио", k: "AUDIO", s: Audio.nowPlaying() + (Audio.playing ? "" : " · пауза"),
           icon: "M9 18V5l12-2v13M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M15 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" },
         { id: "phone", t: "Телефон", k: "TEL", s: "Bluetooth — предстои",
           icon: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" },
