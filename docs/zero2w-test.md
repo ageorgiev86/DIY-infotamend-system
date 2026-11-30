@@ -24,7 +24,7 @@
 ```sh
 sudo apt update
 sudo apt install -y git cmake g++ qt6-base-dev qt6-declarative-dev \
-    qt6-multimedia-dev qt6-websockets-dev \
+    qt6-multimedia-dev qt6-websockets-dev qt6-serialport-dev \
     qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtqml-workerscript \
     qml6-module-qtmultimedia gstreamer1.0-plugins-good fonts-inter espeak-ng
 ```
