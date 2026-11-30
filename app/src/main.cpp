@@ -5,11 +5,17 @@
 #include "keyinput.h"
 #include "phone/bluezphone.h"
 #include "phone/mockphone.h"
+#include "radio/mocktuner.h"
+#include "radio/radio.h"
+#include "radio/tef6686.h"
 #include "rt3.h"
 #include "selftest.h"
 #include "speech.h"
 
 #include <QCommandLineParser>
+#include <QDir>
+#include <QFile>
+#include <QStandardPaths>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -53,8 +59,19 @@ int main(int argc, char *argv[])
     QCommandLineOption noDsp(QStringLiteral("no-dsp"), QStringLiteral("Do not control CamillaDSP."));
     QCommandLineOption keypadPort(QStringLiteral("keypad"), QStringLiteral("Serial port of the RT3 keypad microcontroller."),
                                   QStringLiteral("port"));
+    QCommandLineOption radioOption(QStringLiteral("radio"), QStringLiteral("FM tuner: tef6686 or mock (simulated)."),
+                                   QStringLiteral("kind"), QStringLiteral("mock"));
+    QCommandLineOption radioI2c(QStringLiteral("radio-i2c"), QStringLiteral("I2C bus of the TEF6686."),
+                                QStringLiteral("device"), QStringLiteral("/dev/i2c-1"));
+    QCommandLineOption radioPatch(QStringLiteral("radio-patch"), QStringLiteral("TEF6686 firmware patch file."),
+                                  QStringLiteral("file"));
+    QCommandLineOption radioLut(QStringLiteral("radio-lut"), QStringLiteral("TEF6686 patch look-up table file."),
+                                QStringLiteral("file"));
+    QCommandLineOption radioClock(QStringLiteral("radio-clock"), QStringLiteral("TEF6686 crystal frequency in Hz."),
+                                  QStringLiteral("hz"), QStringLiteral("12000000"));
     parser.addOptions({ fullscreen, noSimulator, selftest, phoneOption, gpioChip, gpioReverse, gpioLights,
-                        gpioActiveHigh, cameraOption, cameraMirror, dspUrl, noDsp, keypadPort });
+                        gpioActiveHigh, cameraOption, cameraMirror, dspUrl, noDsp, keypadPort,
+                        radioOption, radioI2c, radioPatch, radioLut, radioClock });
     parser.process(app);
 
     // Car state and key input are created here so that the keypad link and the
@@ -85,6 +102,43 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "Speech", &speech);
     DspControl dsp(parser.isSet(noDsp) ? QUrl() : QUrl(parser.value(dspUrl)));
     qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "Dsp", &dsp);
+
+    // FM radio: the TEF6686 module on I2C, or a simulated band for testing.
+    std::unique_ptr<radio::LinuxI2c> i2c;
+    std::unique_ptr<radio::Tuner> tuner;
+    QString radioSettings;
+    Radio::Timing radioTiming;
+    if (parser.value(radioOption) == QLatin1String("tef6686")) {
+        auto readFile = [](const QString &path) {
+            QFile f(path);
+            std::vector<uint8_t> data;
+            if (!path.isEmpty() && f.open(QIODevice::ReadOnly)) {
+                const QByteArray all = f.readAll();
+                data.assign(all.begin(), all.end());
+            } else if (!path.isEmpty()) {
+                qWarning("radio: cannot read %s", qPrintable(path));
+            }
+            return data;
+        };
+        i2c = std::make_unique<radio::LinuxI2c>(parser.value(radioI2c).toStdString(), radio::Tef6686::kAddress);
+        if (!i2c->isOpen())
+            qWarning("radio: %s", i2c->error().c_str());
+        radio::Tef6686::Config cfg;
+        cfg.patch = readFile(parser.value(radioPatch));
+        cfg.lut = readFile(parser.value(radioLut));
+        cfg.clockHz = parser.value(radioClock).toUInt();
+        tuner = std::make_unique<radio::Tef6686>(*i2c, cfg);
+        const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+        QDir().mkpath(dir);
+        radioSettings = dir + QStringLiteral("/radio.ini");
+    } else {
+        tuner = std::make_unique<radio::MockTuner>();
+        radioTiming.settleMs = 2;       // the simulated band answers at once
+        radioTiming.rdsWaitMs = 300;
+    }
+    Radio fmRadio(std::move(tuner), parser.value(radioOption) == QLatin1String("tef6686") ? QStringLiteral("tef6686") : QStringLiteral("simulated"),
+                  radioSettings, radioTiming);
+    qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "Radio", &fmRadio);
 
     // Signals from the car on GPIO pins (reverse gear, lights), when configured.
     auto gpioSignal = [&](const QCommandLineOption &option, void (CarState::*set)(bool), const char *name) {

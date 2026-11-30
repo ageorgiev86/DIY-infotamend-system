@@ -126,7 +126,7 @@ Window {
             return
         case Rt3.List:
             // screens with their own list (phone, audio) use LIST; elsewhere it opens the audio list
-            if (current === "audio" || screenById(current).handleKey(key, isLong)) return
+            if (screenById(current).handleKey(key, isLong)) return
             go("audio"); audioScreen.toggleList()
             return
         case Rt3.Tel: go("phone"); return

@@ -3,7 +3,7 @@ import Rt3Ui
 
 // Audio: FM radio or the music player, depending on the source (SOURCE key).
 // Radio: ◄◄ ►► seek, knob / ◄► tune by 0.1 MHz, 1-6 presets (hold = store),
-// BAND switches FM1-FM3, LIST shows the stations.
+// BAND switches FM1-FM3, LIST shows the stations (hold LIST: scan the band again).
 ScreenBase {
     id: screen
     title: "Аудио"
@@ -13,7 +13,7 @@ ScreenBase {
     hints: listIndex >= 0
         ? [{ k: "▲▼", t: "избор" }, { k: "OK", t: Audio.isRadio ? "слушай" : "пусни" }, { k: "ESC", t: "затвори" }]
         : Audio.isRadio
-          ? [{ k: "◄◄ ►►", t: "търсене" }, { k: "◄►", t: "±0,1 MHz" }, { k: "1–6", t: "станция, задръж: запиши" }, { k: "BAND", t: "FM1–3" }, { k: "♫", t: "звук" }]
+          ? [{ k: "◄◄ ►►", t: "търсене" }, { k: "◄►", t: "±0,1 MHz" }, { k: "1–6", t: "станция, задръж: запиши" }, { k: "LIST", t: "станции" }, { k: "♫", t: "звук" }]
           : [{ k: "OK", t: "пауза" }, { k: "◄►", t: "песен" }, { k: "LIST", t: "списък" }, { k: "SOURCE", t: "източник" }, { k: "♫", t: "звук" }]
 
     signal message(string title, string value)
@@ -30,7 +30,8 @@ ScreenBase {
             case Rt3.Up: case Rt3.RotL: listIndex = Math.max(0, listIndex - 1); return true
             case Rt3.Down: case Rt3.RotR: listIndex = Math.min(count - 1, listIndex + 1); return true
             case Rt3.Ok:
-                if (Audio.isRadio) Audio.freq = Audio.stations[listIndex].f
+                if (count === 0) { listIndex = -1; return true }
+                if (Audio.isRadio) Audio.tune(Audio.stations[listIndex].f)
                 else Audio.setTrack(listIndex)
                 Audio.playing = true
                 listIndex = -1
@@ -41,7 +42,10 @@ ScreenBase {
         }
 
         if (key === Rt3.List) {
-            if (Audio.isBluetooth) screen.message("Музика", "песните се избират от телефона")
+            if (Audio.isRadio && isLong) {
+                Audio.scanStations()
+                screen.message("Радио", "търсене на всички станции")
+            } else if (Audio.isBluetooth) screen.message("Музика", "песните се избират от телефона")
             else toggleList()
             return true
         }
@@ -60,7 +64,7 @@ ScreenBase {
                 } else {
                     const f = Audio.presets[Audio.band][digit]
                     if (f < 0) screen.message("Радио", "бутон " + (digit + 1) + " е празен, задръжте го за запис")
-                    else { Audio.freq = f; Audio.playing = true }
+                    else { Audio.tune(f); Audio.playing = true }
                 }
                 return true
             }
@@ -106,11 +110,14 @@ ScreenBase {
                     Text { text: "MHz"; color: Theme.sub; font.family: Theme.font; font.pixelSize: 20; anchors.baseline: freqText.baseline }
                 }
                 Text {
-                    text: (Audio.stationName(Audio.freq) || "няма станция") + (Audio.playing ? "" : " · пауза")
+                    text: Radio.scanning ? "Търсене на станции…" : Radio.seeking ? "Търсене…"
+                        : (Audio.stationName(Audio.freq) || (Radio.bars >= 2 ? "станция без RDS" : "няма станция")) + (Audio.playing ? "" : " · пауза")
                     color: Theme.fg; font.family: Theme.font; font.pixelSize: 24; font.weight: Font.DemiBold
                 }
                 Text {
-                    text: Audio.stationName(Audio.freq) ? "RDS: примерен текст от станцията" : "Търсете с ◄◄ ►► или въртете копчето"
+                    width: screen.width - 330; elide: Text.ElideRight
+                    text: !Radio.available ? "Тунерът не отговаря: " + Radio.status
+                        : Radio.seeking ? "" : Radio.radioText || (Radio.bars >= 2 ? "" : "Търсете с ◄◄ ►► или въртете копчето")
                     color: Theme.sub; font.family: Theme.font; font.pixelSize: 14
                 }
             }
@@ -118,7 +125,7 @@ ScreenBase {
             Column {
                 anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 18
                 spacing: 4
-                Text { anchors.right: parent.right; text: "Сигнал"; color: Theme.sub; font.family: Theme.font; font.pixelSize: 13 }
+                Text { anchors.right: parent.right; text: "Сигнал" + (Radio.stereo && !Radio.seeking ? " · стерео" : ""); color: Theme.sub; font.family: Theme.font; font.pixelSize: 13 }
                 Row {
                     anchors.right: parent.right
                     spacing: 3
@@ -128,7 +135,7 @@ ScreenBase {
                             required property int index
                             anchors.bottom: parent.bottom
                             width: 6; height: 9 + index * 3; radius: 2
-                            color: index < (Audio.stationName(Audio.freq) ? 4 : 1) ? Theme.ok : "#2A3442"
+                            color: index < (Radio.seeking ? 0 : Radio.bars) ? Theme.ok : "#2A3442"
                         }
                     }
                 }
@@ -220,6 +227,11 @@ ScreenBase {
                 spacing: 4
                 readonly property var items: Audio.isRadio ? Audio.stations : Audio.tracks
                 readonly property int start: Math.max(0, Math.min(screen.listIndex - 2, items.length - 6))
+                Text {
+                    visible: Audio.isRadio && listCol.items.length === 0
+                    text: Radio.scanning ? "Търсене на станции…" : "Няма намерени станции. Задръжте LIST за ново търсене."
+                    color: Theme.fg; font.family: Theme.font; font.pixelSize: 16; wrapMode: Text.WordWrap; width: listCol.width
+                }
                 Text { text: Audio.isRadio ? "Станции" : "Списък с песни"; color: Theme.sub; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold; bottomPadding: 6 }
                 Repeater {
                     model: listCol.items.slice(listCol.start, listCol.start + 6)
@@ -232,7 +244,7 @@ ScreenBase {
                         color: focused ? Theme.focusBg : "transparent"
                         Text {
                             anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
-                            text: Audio.isRadio ? modelData.n : modelData.t
+                            text: Audio.isRadio ? (modelData.n || "без име") : modelData.t
                             color: Theme.fg; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold
                         }
                         Text {

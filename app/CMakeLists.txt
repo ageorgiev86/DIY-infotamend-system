@@ -29,6 +29,14 @@ qt_add_library(rt3audio STATIC
 target_include_directories(rt3audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(rt3audio PUBLIC Qt6::Core Qt6::WebSockets)
 
+# FM radio: TEF6686 tuner over I2C, RDS, seek and station list.
+qt_add_library(rt3radio STATIC
+    src/radio/tef6686.cpp
+    src/radio/radio.cpp
+)
+target_include_directories(rt3radio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(rt3radio PUBLIC Qt6::Core)
+
 qt_add_executable(rt3ui
     src/main.cpp
     src/keyinput.cpp
@@ -78,7 +86,7 @@ qt_add_qml_module(rt3ui
 # protocol is shared with the microcontroller firmware.
 target_include_directories(rt3ui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/keypad)
 
-target_link_libraries(rt3ui PRIVATE rt3phone rt3audio Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Multimedia Qt6::SerialPort)
+target_link_libraries(rt3ui PRIVATE rt3phone rt3audio rt3radio Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Multimedia Qt6::SerialPort)
 
 # Unit tests: ctest --test-dir <build>
 enable_testing()
@@ -88,6 +96,13 @@ add_test(NAME vcard COMMAND tst_vcard)
 qt_add_executable(tst_dsp tests/tst_dsp.cpp)
 target_link_libraries(tst_dsp PRIVATE rt3audio Qt6::Test)
 add_test(NAME dsp COMMAND tst_dsp)
+qt_add_executable(tst_radio tests/tst_radio.cpp)
+target_link_libraries(tst_radio PRIVATE rt3radio Qt6::Test)
+add_test(NAME radio COMMAND tst_radio)
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+    add_test(NAME tef-patch-tool COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_tef_patch.py)
+endif()
 
 # Keypad firmware: its core and the whole sketch, simulated on the PC
 add_executable(test_keypad ../firmware/keypad/test/test_keypad.cpp)

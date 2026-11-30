@@ -207,7 +207,18 @@ sudo apt install -y qml6-module-qtmultimedia gstreamer1.0-plugins-good
 
 > Проверено е с тестове и с фалшив CamillaDSP, който проверява конфигурацията по правилата на версия 4. С истинския CamillaDSP още не е пускано.
 
-## 11. Автоматично стартиране
+## 11. FM радио (модул TEF6686)
+
+Включете I²C: `sudo raspi-config` › Interface Options › I2C › Да. Свържете модула (SDA към извод 3, SCL към извод 5, GND, захранване според модула) и проверете, че се вижда на адрес `64`:
+
+```sh
+sudo apt install -y i2c-tools
+i2cdetect -y 1
+```
+
+Пачът на NXP се вади с `python3 app/tools/tef_patch.py пач.h ~/.config/rt3ui/`, а приложението се пуска с `--radio tef6686 --radio-patch ~/.config/rt3ui/tef-patch.bin --radio-lut ~/.config/rt3ui/tef-lut.bin`. На Zero 2 W няма кодек, затова за проба изходът на модула отива направо към слушалки или усилвател. Всичко за модула е в [`radio.md`](radio.md).
+
+## 12. Автоматично стартиране
 
 Приложението се пуска като **потребителска услуга**: така има достъп до PipeWire и obexd, които работят в сесията на потребителя.
 
@@ -229,6 +240,12 @@ systemctl --user restart rt3ui
 ```
 
 Спиране: `systemctl --user stop rt3ui`. Изключване на автоматичното стартиране: `systemctl --user disable rt3ui`. Съобщенията на приложението: `journalctl --user -u rt3ui -f`.
+
+Например с радиото и клавиатурата:
+
+```sh
+echo 'RT3UI_OPTIONS=--gpio-reverse 17 --gpio-lights 27 --keypad /dev/serial0 --radio tef6686 --radio-patch /home/pi/.config/rt3ui/tef-patch.bin --radio-lut /home/pi/.config/rt3ui/tef-lut.bin' > ~/.config/rt3ui.env
+```
 
 ## Какво да проверим на Zero 2 W
 

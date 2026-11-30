@@ -35,6 +35,11 @@ src/
   speech.*       четене на глас с espeak-ng
   audio/
     dspcontrol.*    звуковата обработка: CamillaDSP през websocket
+  radio/
+    tef6686.*       FM тунерът TEF6686 по I²C
+    rds.h           име и текст на станцията (RDS)
+    radio.*         настройка, търсене, списък със станции
+    mocktuner.h     симулиран ефир без модул
   hw/
     gpioinput.*     сигнали от колата на GPIO пинове
     keypadlink.*    клавиатурата на RT3 от микроконтролера по UART
@@ -48,12 +53,16 @@ src/
 tests/
   tst_vcard.cpp            тестове за контактите и SMS
   tst_dsp.cpp              тестове за конфигурацията на CamillaDSP и силата на звука
+  tst_radio.cpp            тестове за радиото: RDS, командите към TEF6686, търсене
+  test_tef_patch.py        тест на инструмента за пача
   fake_camilladsp.py       фалшив CamillaDSP, проверява конфигурацията по правилата на v4
   run_dsp_test.sh          екранът „Звук“ срещу него
   fake_keypad.py           фалшив микроконтролер на клавиатурата (виртуален сериен порт)
   run_keypad_test.sh       клавиатурата на RT3 по UART от край до край
   fake_bluetooth.py        фалшиви BlueZ, oFono и obexd
   run_bluetooth_test.sh    целият Bluetooth код срещу тях
+tools/
+  tef_patch.py             вади пача на TEF6686 от C файл
 deploy/
   rt3ui.service            автоматично стартиране (потребителска услуга)
   rt3ui-ofono.conf         право за oFono
@@ -111,6 +120,8 @@ QT_QPA_PLATFORM=eglfs ./build/rt3ui --fullscreen
 
 `--keypad /dev/serial0` е серийният порт на микроконтролера на клавиатурата на RT3 (протокол: [`docs/keypad-protocol.md`](../docs/keypad-protocol.md)).
 
+`--radio tef6686 --radio-patch ФАЙЛ --radio-lut ФАЙЛ` включва истинския FM модул; без тях радиото е симулирано. Подробности: [`docs/radio.md`](../docs/radio.md).
+
 `--dsp-url ws://127.0.0.1:1234` е адресът на CamillaDSP, а `--no-dsp` изключва управлението му.
 
 `--phone auto|bluez|mock` избира телефона. По подразбиране (`auto`) е истинският Bluetooth, ако BlueZ работи, иначе примерни данни. Как се настройва Bluetooth на Raspberry Pi е описано в ръководството по-долу.
@@ -158,7 +169,7 @@ QT_QPA_PLATFORM=eglfs ./build/rt3ui --fullscreen
 
 ## Тестове
 
-**Единични тестове** (контакти, SMS, конфигурация на CamillaDSP, програмата на клавиатурата в симулация):
+**Единични тестове** (контакти, SMS, конфигурация на CamillaDSP, програмата на клавиатурата в симулация, радиото):
 
 ```sh
 ctest --test-dir build --output-on-failure

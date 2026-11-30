@@ -26,16 +26,14 @@ QtObject {
         return sources[i]
     }
 
-    // ---- FM radio ----
+    // ---- FM radio (the tuner itself is Radio: TEF6686 or simulated) ----
     readonly property var bands: ["FM1", "FM2", "FM3"]
-    // example stations for testing (names are placeholders, not real broadcasters)
-    readonly property var stations: [
-        { f: 88.0, n: "CLASSIC" }, { f: 89.5, n: "JAZZ" }, { f: 91.4, n: "CITY" }, { f: 94.9, n: "ROCK" },
-        { f: 96.2, n: "NEWS FM" }, { f: 99.0, n: "POP" }, { f: 101.6, n: "RETRO" }, { f: 103.8, n: "TALK" },
-        { f: 106.3, n: "DANCE" }
-    ]
+    readonly property var stations: Radio.stations      // found by the band scan, names from RDS
     property int band: 0
-    property real freq: 96.2
+    readonly property real freq: Radio.freq
+    // the tuner's audio is on only while the radio is the source and not paused
+    readonly property bool radioAudio: isRadio && playing
+    onRadioAudioChanged: Radio.audioOn = radioAudio
     property var presets: [
         [96.2, 88.0, 94.9, 99.0, 101.6, 103.8],
         [89.5, 91.4, 106.3, -1, -1, -1],
@@ -44,26 +42,19 @@ QtObject {
 
     function fmtFreq(f) { return f.toFixed(1).replace(".", ",") }
     function stationName(f) {
-        for (const s of stations) if (Math.abs(s.f - f) < 0.05) return s.n
-        return ""
+        Radio.ps; Radio.stations        // re-evaluate bindings when the name arrives
+        return Radio.stationName(f)
     }
     function radioLabel() {
         const n = stationName(freq)
         return fmtFreq(freq) + " MHz" + (n ? " · " + n : "")
     }
-    function tune(f) { freq = Math.round(Math.max(87.5, Math.min(108, f)) * 10) / 10 }
+    function tune(f) { Radio.tune(Math.max(87.5, Math.min(108, f))) }
     function seek(dir) {
-        let next = null
-        if (dir > 0) {
-            for (const s of stations) if (s.f > freq + 0.05) { next = s; break }
-            if (!next) next = stations[0]
-        } else {
-            for (let i = stations.length - 1; i >= 0; i--) if (stations[i].f < freq - 0.05) { next = stations[i]; break }
-            if (!next) next = stations[stations.length - 1]
-        }
-        freq = next.f
+        Radio.seek(dir)
         playing = true
     }
+    function scanStations() { Radio.scan(); playing = true }
     function savePreset(i) {
         const copy = presets.map(b => b.slice())
         copy[band][i] = freq
@@ -163,7 +154,7 @@ QtObject {
         target: Car
         function onVehicleChanged() { audio.pushSpeed() }
     }
-    Component.onCompleted: { pushSound(); pushVolume(); pushSpeed() }
+    Component.onCompleted: { pushSound(); pushVolume(); pushSpeed(); Radio.audioOn = radioAudio }
 
     function setBand(i, db) {
         const copy = eq.slice()
