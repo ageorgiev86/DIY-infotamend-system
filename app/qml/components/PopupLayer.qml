@@ -63,7 +63,7 @@ Item {
             ClimateView {
                 id: climateRow
                 visible: layer.mode === "climate"
-                width: 440; height: 205
+                width: 440; height: 170
                 compact: true
                 bg: "#141922"
                 hi: layer.field

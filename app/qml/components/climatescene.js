@@ -1,13 +1,13 @@
 .pragma library
 // Climate scene: driver and passenger seated facing each other, air arrows
 // to head, chest and feet, digital temperatures, fan and windshield.
-// Returns a list of drawing items in a 1376 x 640 space (y from 50 to 690):
+// Returns a list of drawing items in a 1376 x 530 space (y from 50 to 580):
 //   { t: "path", d, fill, stroke, w, alpha, glow, grad: { x1, y1, x2, y2, c1, c2 } }
 //   { t: "text", s, x, y, size, color, bold, align }
 // ClimateView.qml draws it on a Canvas; mockup/simulator.html has a copy of
 // this file (between CLIMATE SCENE markers) that draws it as SVG.
 
-var W = 1376, Y0 = 50, H = 640;
+var W = 1376, Y0 = 50, H = 530;
 var ACCENT = "#4FB8FF", IDLE = "#59626E", FRAME = "#454D58";
 var COLD = ["#4FA8E8", "#2B5C82"], WARM = ["#F05A2E", "#8C3A24"], MILD = ["#C9D0D9", "#5A6270"];
 
