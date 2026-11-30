@@ -11,9 +11,10 @@ Item {
     property bool active: false
 
     readonly property bool hasDevice: devices.videoInputs.length > 0
-    readonly property bool hasPicture: hasDevice && cam.active && cam.error === Camera.NoError
+    readonly property var cam: loader.item ? loader.item.camera : null
+    readonly property bool hasPicture: hasDevice && !!cam && cam.active && cam.error === Camera.NoError
     readonly property string problem: !hasDevice ? "Няма свързана камера"
-        : cam.error !== Camera.NoError ? "Камерата не работи: " + cam.errorString
+        : cam && cam.error !== Camera.NoError ? "Камерата не работи: " + cam.errorString
         : ""
 
     MediaDevices { id: devices }
@@ -27,13 +28,19 @@ Item {
         return devices.defaultVideoInput
     }
 
-    CaptureSession {
-        camera: Camera {
-            id: cam
-            cameraDevice: view.pick()
-            active: view.active && view.hasDevice
+    // The capture pipeline exists only while the picture is shown: no camera
+    // work in the background, and nothing to tear down when the app quits
+    // (GStreamer could lock up destroying an idle session).
+    Loader {
+        id: loader
+        active: view.active && view.hasDevice
+        sourceComponent: CaptureSession {
+            camera: Camera {
+                cameraDevice: view.pick()
+                active: true
+            }
+            videoOutput: output
         }
-        videoOutput: output
     }
 
     VideoOutput {
