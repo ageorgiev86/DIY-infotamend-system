@@ -121,6 +121,21 @@ function digits(out, text, x, y, color, align) {
     return width;
 }
 
+// Windshield with three demist arrows, centred at cx, cy; k = size (1 = 222 wide).
+function windshield(out, cx, cy, k, color, glow, width) {
+    function X(x) { return (cx + x * k).toFixed(1); }
+    function Y(y) { return (cy + y * k).toFixed(1); }
+    out.push({ t: "path", stroke: color, w: width, glow: glow,
+               d: "M" + X(-111) + " " + Y(-60) + "Q" + X(0) + " " + Y(-85) + " " + X(111) + " " + Y(-60) +
+                  "L" + X(77) + " " + Y(60) + "Q" + X(0) + " " + Y(48) + " " + X(-77) + " " + Y(60) + "Z" });
+    var waves = "";
+    for (var wx = -38; wx <= 38; wx += 38)
+        waves += "M" + X(wx) + " " + Y(41) + "Q" + X(wx - 12) + " " + Y(23) + " " + X(wx) + " " + Y(5) +
+                 "Q" + X(wx + 12) + " " + Y(-13) + " " + X(wx) + " " + Y(-31) +
+                 "M" + X(wx - 12) + " " + Y(-19) + "L" + X(wx) + " " + Y(-37) + "L" + X(wx + 12) + " " + Y(-19);
+    out.push({ t: "path", stroke: color, w: width * 0.7, glow: glow, d: waves });
+}
+
 // c: Car.climate (left, right, fan, auto, recirc, distLeft, distRight,
 // frontDefrost, rearDefrost). opts: { hi: field that just changed, bg, compact }
 function scene(c, opts) {
@@ -129,9 +144,13 @@ function scene(c, opts) {
         { mirror: false, t: c.left, dist: String(c.distLeft || ""), driver: true },
         { mirror: true, t: c.right, dist: String(c.distRight || ""), driver: false }
     ];
-    // blowing only at the windshield: no people, just the glass
-    for (var i = 0; i < 2 && !c.frontDefrost; i++) {
+    for (var i = 0; i < 2; i++) {
         var z = zones[i], col = zoneColors(z.t);
+        if (z.dist === "стъкло") {
+            // blowing only at the windshield: the glass takes the person's place
+            windshield(out, z.mirror ? W - 228 : 228, 420, 1.1, col[0], col[0], 12);
+            continue;
+        }
         var face = z.dist.indexOf("лице") >= 0, feet = z.dist.indexOf("крака") >= 0;
         arrow(out, z.mirror, [338, 252], [228, 198], col[0], face);
         arrow(out, z.mirror, [348, 292], [232, 292], col[0], face);
@@ -140,13 +159,7 @@ function scene(c, opts) {
     }
 
     // windshield with the demist arrows
-    var ws = c.frontDefrost ? "#F2F4F7" : IDLE;
-    out.push({ t: "path", stroke: ws, w: 10, glow: c.frontDefrost ? "#FFFFFF" : "",
-               d: "M577 95Q688 70 799 95L765 215Q688 203 611 215Z" });
-    var waves = "";
-    for (var wx = 650; wx <= 726; wx += 38)
-        waves += "M" + wx + " 196q-12 -18 0 -36q12 -18 0 -36M" + (wx - 12) + " 136L" + wx + " 118L" + (wx + 12) + " 136";
-    out.push({ t: "path", stroke: ws, w: 7, d: waves, glow: c.frontDefrost ? "#FFFFFF" : "" });
+    windshield(out, 688, 155, 1, c.frontDefrost ? "#F2F4F7" : IDLE, c.frontDefrost ? "#FFFFFF" : "", 10);
 
     // temperatures
     var lc = zoneColors(c.left)[0], rc = zoneColors(c.right)[0];
