@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Qt 6.4 is what Raspberry Pi OS Bookworm ships; keep to APIs available there.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Multimedia DBus WebSockets Test)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Multimedia DBus WebSockets SerialPort Test)
 
 qt_standard_project_setup()
 
@@ -36,6 +36,7 @@ qt_add_executable(rt3ui
     src/selftest.cpp
     src/speech.cpp
     src/hw/gpioinput.cpp
+    src/hw/keypadlink.cpp
     src/rt3.h
 )
 
@@ -71,10 +72,11 @@ qt_add_qml_module(rt3ui
         qml/components/CameraView.qml
 )
 
-# The generated QML type registration includes the headers by name.
-target_include_directories(rt3ui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+# The generated QML type registration includes the headers by name; the keypad
+# protocol is shared with the microcontroller firmware.
+target_include_directories(rt3ui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/keypad)
 
-target_link_libraries(rt3ui PRIVATE rt3phone rt3audio Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Multimedia)
+target_link_libraries(rt3ui PRIVATE rt3phone rt3audio Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Multimedia Qt6::SerialPort)
 
 # Unit tests: ctest --test-dir <build>
 enable_testing()
@@ -84,5 +86,13 @@ add_test(NAME vcard COMMAND tst_vcard)
 qt_add_executable(tst_dsp tests/tst_dsp.cpp)
 target_link_libraries(tst_dsp PRIVATE rt3audio Qt6::Test)
 add_test(NAME dsp COMMAND tst_dsp)
+
+# Keypad firmware: its core and the whole sketch, simulated on the PC
+add_executable(test_keypad ../firmware/keypad/test/test_keypad.cpp)
+target_include_directories(test_keypad PRIVATE ../firmware/keypad)
+add_test(NAME keypad-core COMMAND test_keypad)
+add_executable(test_keypad_sketch ../firmware/keypad/test/test_sketch.cpp)
+target_include_directories(test_keypad_sketch PRIVATE ../firmware/keypad)
+add_test(NAME keypad-sketch COMMAND test_keypad_sketch)
 
 install(TARGETS rt3ui RUNTIME DESTINATION bin)

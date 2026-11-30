@@ -1,6 +1,7 @@
 #include "audio/dspcontrol.h"
 #include "carstate.h"
 #include "hw/gpioinput.h"
+#include "hw/keypadlink.h"
 #include "keyinput.h"
 #include "phone/bluezphone.h"
 #include "phone/mockphone.h"
@@ -50,8 +51,10 @@ int main(int argc, char *argv[])
     QCommandLineOption dspUrl(QStringLiteral("dsp-url"), QStringLiteral("CamillaDSP websocket address."),
                               QStringLiteral("url"), QStringLiteral("ws://127.0.0.1:1234"));
     QCommandLineOption noDsp(QStringLiteral("no-dsp"), QStringLiteral("Do not control CamillaDSP."));
+    QCommandLineOption keypadPort(QStringLiteral("keypad"), QStringLiteral("Serial port of the RT3 keypad microcontroller."),
+                                  QStringLiteral("port"));
     parser.addOptions({ fullscreen, noSimulator, selftest, phoneOption, gpioChip, gpioReverse, gpioLights,
-                        gpioActiveHigh, cameraOption, cameraMirror, dspUrl, noDsp });
+                        gpioActiveHigh, cameraOption, cameraMirror, dspUrl, noDsp, keypadPort });
     parser.process(app);
 
     // Car state and key input are created here so that the keypad link and the
@@ -61,6 +64,8 @@ int main(int argc, char *argv[])
     KeyInput keys;
     keys.setSimulatorEnabled(!parser.isSet(noSimulator));
     app.installEventFilter(&keys);
+    if (parser.isSet(keypadPort))
+        new KeypadLink(parser.value(keypadPort), &keys, &app);
     // All C++ types for QML are registered here, by hand, so that the module's
     // own registration and these instances never get out of step.
     qmlRegisterUncreatableType<Rt3>("Rt3Ui", 1, 0, "Rt3", QStringLiteral("Rt3 only provides the Key enum"));

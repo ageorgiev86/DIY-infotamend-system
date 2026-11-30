@@ -7,8 +7,9 @@ class QTimer;
 
 // Turns raw input into RT3 key events for the UI.
 //
-// Today the source is the PC keyboard (an event filter on the application).
-// The keypad microcontroller will feed the same signals later.
+// Sources: the PC keyboard (an event filter on the application) and the RT3
+// keypad microcontroller (KeypadLink calls keyDown / keyUp). Both go through
+// the same timing rules below.
 //
 // Knobs and arrows: pressed() at once, repeated while held.
 // Buttons: pressed() on release if let go within 700 ms, otherwise
@@ -25,6 +26,12 @@ public:
     // Lets tests and the self-test runner press keys without a keyboard.
     Q_INVOKABLE void inject(int key, bool longPress = false);
 
+    // A physical key went down / up. source tells keys of different devices
+    // apart. With autoRepeat, knobs and arrows repeat here while held (the PC
+    // keyboard repeats by itself, the keypad does not).
+    void keyDown(int key, int source, bool autoRepeat);
+    void keyUp(int key, int source);
+
     // Simulator shortcuts (reverse gear, climate panel...) can be turned off
     // for use in the car.
     void setSimulatorEnabled(bool enabled) { m_simulator = enabled; }
@@ -40,5 +47,8 @@ protected:
 
 private:
     bool m_simulator = true;
-    QHash<int, QTimer *> m_longTimers;   // Qt key -> running while a button is held
+    QTimer *timerFor(QHash<int, QTimer *> &timers, int source);
+
+    QHash<int, QTimer *> m_longTimers;     // source key -> running while a button is held
+    QHash<int, QTimer *> m_repeatTimers;   // source key -> repeats an arrow or knob while held
 };

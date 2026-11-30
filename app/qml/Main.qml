@@ -23,6 +23,10 @@ Window {
     property bool cameraManual: false
     property bool frontDismissed: false
 
+    // for automated checks (selftest check:volume=15)
+    readonly property int volume: Audio.volume
+    readonly property bool phonePairing: Phone.pairing
+
     readonly property bool frontObstacle: !Car.pdcOff && Car.pdcFront.some(d => d >= 0)
     readonly property bool frontAuto: frontObstacle && !frontDismissed && !Car.reverse && !cameraManual
     readonly property bool parkingShown: Car.reverse || cameraManual || frontAuto
@@ -207,6 +211,7 @@ Window {
 
         HomeScreen {
             id: home
+            objectName: "home"
             anchors.fill: parent
             visible: win.current === "home"
             onOpen: (screenId) => win.go(screenId)
@@ -219,7 +224,7 @@ Window {
             id: audioScreen; anchors.fill: parent; visible: win.current === "audio"
             onMessage: (title, value) => win.showPopup(title, value)
         }
-        PhoneScreen { id: phoneScreen; anchors.fill: parent; visible: win.current === "phone" }
+        PhoneScreen { id: phoneScreen; objectName: "phoneScreen"; anchors.fill: parent; visible: win.current === "phone" }
         MessagesScreen { id: messagesScreen; anchors.fill: parent; visible: win.current === "messages" }
         SoundScreen { id: soundScreen; anchors.fill: parent; visible: win.current === "sound" }
         VehicleScreen { id: vehicleScreen; anchors.fill: parent; visible: win.current === "vehicle" }

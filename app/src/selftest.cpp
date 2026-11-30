@@ -48,6 +48,26 @@ void SelfTest::runNext()
 
     if (step.startsWith(QLatin1String("wait:"))) {
         delay = step.mid(5).toInt();
+    } else if (step.startsWith(QLatin1String("check:"))) {
+        // check:property=value on the window, or check:object.property=value on a child with that objectName
+        const QString spec = step.mid(6);
+        const int eq = spec.indexOf(QLatin1Char('='));
+        const auto roots = m_engine->rootObjects();
+        if (eq < 0 || roots.isEmpty())
+            return fail(QStringLiteral("bad step '%1'").arg(step));
+        QString name = spec.left(eq);
+        QObject *target = roots.first();
+        const int dot = name.indexOf(QLatin1Char('.'));
+        if (dot >= 0) {
+            target = target->findChild<QObject *>(name.left(dot));
+            name = name.mid(dot + 1);
+        }
+        if (!target)
+            return fail(QStringLiteral("no object for '%1'").arg(step));
+        const QString actual = target->property(name.toLatin1().constData()).toString();
+        if (actual != spec.mid(eq + 1))
+            return fail(QStringLiteral("%1: expected '%2', got '%3'").arg(name, spec.mid(eq + 1), actual));
+        qInfo("selftest: ok %s", qPrintable(spec));
     } else if (step.startsWith(QLatin1String("touch:"))) {
         QFile file(step.mid(6));          // lets a test script know the moment (e.g. a fake phone event)
         if (!file.open(QIODevice::WriteOnly))

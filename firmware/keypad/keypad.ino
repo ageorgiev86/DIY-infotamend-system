@@ -1,0 +1,140 @@
+// RT3 keypad firmware: reads the buttons and the two rotary encoders of the
+// RT3 front panel and sends them to the Raspberry Pi over UART.
+//
+// Board: any 3.3 V Arduino-compatible board, e.g. an STM32 "Black Pill"
+// (STM32F401/F411) with STM32duino, or a Raspberry Pi Pico. A 5 V board
+// (Arduino Leonardo, Uno) needs a level shifter on TX/RX to the Pi.
+//
+// Only the WIRING section below depends on the front panel; fill it in once
+// the panel's board is traced. Everything else is generic.
+//
+// Protocol: see keypad_protocol.h and docs/keypad-protocol.md.
+
+#include "keypad_core.h"
+#include "keypad_protocol.h"
+
+// ============================================================ WIRING
+// Example values for an STM32 Black Pill. Change them to the real panel.
+
+// UART to the Raspberry Pi (Pi GPIO 15 RXD <- TX here, Pi GPIO 14 TXD -> RX here)
+#define PI_SERIAL Serial1
+const unsigned long PI_BAUD = 115200;
+
+// Button matrix: rows are driven low one by one, columns read with pull-ups.
+// A button between row r and column c is KEYMAP[r][c]; kp::K_NONE = no button.
+const uint8_t ROW_PINS[] = { PB12, PB13, PB14, PB15, PA8, PA9 };
+const uint8_t COL_PINS[] = { PB3, PB4, PB5, PB6, PB7, PB8, PB9, PB10 };
+const uint8_t ROWS = sizeof(ROW_PINS);
+const uint8_t COLS = sizeof(COL_PINS);
+
+const uint8_t KEYMAP[ROWS][COLS] = {
+    { kp::K_SOURCE, kp::K_EQ,    kp::K_PREV,  kp::K_LIST,  kp::K_NEXT,  kp::K_BAND, kp::K_TA,    kp::K_EJECT },
+    { kp::K_AUDIO,  kp::K_TEL,   kp::K_TRIP,  kp::K_NAV,   kp::K_CLIM,  kp::K_DARK, kp::K_SOS,   kp::K_NONE },
+    { kp::K_ESC,    kp::K_MENU,  kp::K_C,     kp::K_GREEN, kp::K_MSGS,  kp::K_RED,  kp::K_NONE,  kp::K_NONE },
+    { kp::K_UP,     kp::K_DOWN,  kp::K_LEFT,  kp::K_RIGHT, kp::K_OK,    kp::K_VOLPRESS, kp::K_NONE, kp::K_NONE },
+    { kp::K_1,      kp::K_2,     kp::K_3,     kp::K_4,     kp::K_5,     kp::K_6,    kp::K_NONE,  kp::K_NONE },
+    { kp::K_7,      kp::K_8,     kp::K_9,     kp::K_STAR,  kp::K_0,     kp::K_HASH, kp::K_NONE,  kp::K_NONE },
+};
+
+// Rotary encoders, A and B pins (with pull-ups). If one turns the wrong way, swap A and B.
+const uint8_t ENC_PINS[2][2] = {
+    { PA0, PA1 },    // kp::ENC_CENTER: knob between the arrows
+    { PA2, PA3 },    // kp::ENC_VOLUME: VOL knob
+};
+// ============================================================ end of WIRING
+
+kp::Debouncer<ROWS * COLS> debouncer;
+kp::Quadrature encoders[2];
+int8_t pendingSteps[2] = { 0, 0 };
+kp::Parser parser;
+unsigned long lastScan = 0;
+unsigned long lastEncoderReport = 0;
+
+void sendFrame(uint8_t type, const uint8_t *payload, uint8_t len)
+{
+    uint8_t frame[kp::MAX_PAYLOAD + 4];
+    const uint8_t size = kp::encode(type, payload, len, frame);
+    PI_SERIAL.write(frame, size);
+}
+
+void sendHello()
+{
+    const uint8_t version[2] = { kp::VERSION_MAJOR, kp::VERSION_MINOR };
+    sendFrame(kp::HELLO, version, 2);
+}
+
+void scanMatrix()
+{
+    for (uint8_t r = 0; r < ROWS; ++r) {
+        digitalWrite(ROW_PINS[r], LOW);
+        delayMicroseconds(10);                        // let the line settle
+        for (uint8_t c = 0; c < COLS; ++c) {
+            const int index = r * COLS + c;
+            const bool down = digitalRead(COL_PINS[c]) == LOW;
+            if (debouncer.update(index, down) && KEYMAP[r][c] != kp::K_NONE) {
+                const uint8_t payload[2] = { KEYMAP[r][c], uint8_t(down ? 1 : 0) };
+                sendFrame(kp::KEY, payload, 2);
+            }
+        }
+        digitalWrite(ROW_PINS[r], HIGH);
+    }
+}
+
+void readEncoders()
+{
+    for (uint8_t e = 0; e < 2; ++e) {
+        const int8_t step = encoders[e].update(digitalRead(ENC_PINS[e][0]) == HIGH,
+                                               digitalRead(ENC_PINS[e][1]) == HIGH);
+        if (step != 0 && pendingSteps[e] > -100 && pendingSteps[e] < 100)
+            pendingSteps[e] += step;
+    }
+}
+
+void reportEncoders()
+{
+    for (uint8_t e = 0; e < 2; ++e) {
+        if (pendingSteps[e] == 0)
+            continue;
+        const uint8_t payload[2] = { e, uint8_t(pendingSteps[e]) };
+        sendFrame(kp::ENCODER, payload, 2);
+        pendingSteps[e] = 0;
+    }
+}
+
+void setup()
+{
+    for (uint8_t r = 0; r < ROWS; ++r) {
+        pinMode(ROW_PINS[r], OUTPUT);
+        digitalWrite(ROW_PINS[r], HIGH);
+    }
+    for (uint8_t c = 0; c < COLS; ++c)
+        pinMode(COL_PINS[c], INPUT_PULLUP);
+    for (uint8_t e = 0; e < 2; ++e) {
+        pinMode(ENC_PINS[e][0], INPUT_PULLUP);
+        pinMode(ENC_PINS[e][1], INPUT_PULLUP);
+        encoders[e].last = uint8_t((digitalRead(ENC_PINS[e][0]) == HIGH ? 2 : 0) | (digitalRead(ENC_PINS[e][1]) == HIGH ? 1 : 0));
+    }
+    PI_SERIAL.begin(PI_BAUD);
+    sendHello();
+}
+
+void loop()
+{
+    // Encoders are read as often as possible so no step is missed.
+    readEncoders();
+
+    const unsigned long now = millis();
+    if (now - lastScan >= 1) {                       // matrix every 1 ms -> 5 ms debounce
+        lastScan = now;
+        scanMatrix();
+    }
+    if (now - lastEncoderReport >= 5) {              // turns sent at most every 5 ms
+        lastEncoderReport = now;
+        reportEncoders();
+    }
+
+    while (PI_SERIAL.available() > 0) {
+        if (parser.feed(uint8_t(PI_SERIAL.read())) && parser.type == kp::PING)
+            sendHello();
+    }
+}

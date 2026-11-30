@@ -37,6 +37,7 @@ src/
     dspcontrol.*    звуковата обработка: CamillaDSP през websocket
   hw/
     gpioinput.*     сигнали от колата на GPIO пинове
+    keypadlink.*    клавиатурата на RT3 от микроконтролера по UART
   phone/
     phonebackend.*  телефонът за интерфейса (обаждания, контакти, SMS, музика)
     mockphone.*     примерни данни, за компютъра и тестовете
@@ -49,6 +50,8 @@ tests/
   tst_dsp.cpp              тестове за конфигурацията на CamillaDSP и силата на звука
   fake_camilladsp.py       фалшив CamillaDSP, проверява конфигурацията по правилата на v4
   run_dsp_test.sh          екранът „Звук“ срещу него
+  fake_keypad.py           фалшив микроконтролер на клавиатурата (виртуален сериен порт)
+  run_keypad_test.sh       клавиатурата на RT3 по UART от край до край
   fake_bluetooth.py        фалшиви BlueZ, oFono и obexd
   run_bluetooth_test.sh    целият Bluetooth код срещу тях
 deploy/
@@ -106,6 +109,8 @@ QT_QPA_PLATFORM=eglfs ./build/rt3ui --fullscreen
 | `--camera ИМЕ` | камерата по част от името ѝ; по подразбиране първата |
 | `--camera-mirror` | огледален образ, ако камерата не го прави сама |
 
+`--keypad /dev/serial0` е серийният порт на микроконтролера на клавиатурата на RT3 (протокол: [`docs/keypad-protocol.md`](../docs/keypad-protocol.md)).
+
 `--dsp-url ws://127.0.0.1:1234` е адресът на CamillaDSP, а `--no-dsp` изключва управлението му.
 
 `--phone auto|bluez|mock` избира телефона. По подразбиране (`auto`) е истинският Bluetooth, ако BlueZ работи, иначе примерни данни. Как се настройва Bluetooth на Raspberry Pi е описано в ръководството по-долу.
@@ -153,7 +158,7 @@ QT_QPA_PLATFORM=eglfs ./build/rt3ui --fullscreen
 
 ## Тестове
 
-**Единични тестове** (контакти, SMS, конфигурация на CamillaDSP):
+**Единични тестове** (контакти, SMS, конфигурация на CamillaDSP, програмата на клавиатурата в симулация):
 
 ```sh
 ctest --test-dir build --output-on-failure
@@ -171,6 +176,12 @@ sh app/tests/run_bluetooth_test.sh build /tmp/bt-test
 sh app/tests/run_dsp_test.sh build /tmp/dsp-test
 ```
 
+**Клавиатурата на RT3 по UART:** фалшив микроконтролер на виртуален сериен порт натиска, задържа и върти, а приложението проверява състоянието си:
+
+```sh
+sh app/tests/run_keypad_test.sh build /tmp/keypad-test
+```
+
 **Автоматичен тест на интерфейса:** пуска приложението без екран, натиска бутони и запазва снимки:
 
 ```sh
@@ -178,7 +189,7 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ./build/rt3ui \
     --selftest "Right,Down,Ok,shot:settings.png,sim:reverse,shot:reverse.png"
 ```
 
-Стъпки: име на бутон от `Rt3` (`Ok`, `Menu`, `RotR`...), `hold:Digit6` за дълго натискане, `qtkey:Key_Right` за истински клавиш през филтъра на клавиатурата, `qthold:Key_6` за задържан клавиш, `sim:reverse` за симулация на колата, `sim:phone:call` за симулация на телефона, `wait:500` за пауза, `touch:файл` за сигнал към външен тестов скрипт, `shot:файл.png` за снимка. Приложението спира след последната стъпка, а при грешна стъпка излиза с код 1.
+Стъпки: име на бутон от `Rt3` (`Ok`, `Menu`, `RotR`...), `hold:Digit6` за дълго натискане, `qtkey:Key_Right` за истински клавиш през филтъра на клавиатурата, `qthold:Key_6` за задържан клавиш, `sim:reverse` за симулация на колата, `sim:phone:call` за симулация на телефона, `wait:500` за пауза, `touch:файл` за сигнал към външен тестов скрипт, `check:current=phone` или `check:home.focusIndex=2` за проверка на състоянието, `shot:файл.png` за снимка. Приложението спира след последната стъпка, а при грешна стъпка излиза с код 1.
 
 ## Бележки
 

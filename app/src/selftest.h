@@ -18,6 +18,8 @@ class QQmlApplicationEngine;
 //   sim:phone:call         phone simulation action (see MockPhone::simulate)
 //   wait:500               wait in milliseconds
 //   touch:/tmp/x           create an empty file (signals an outside test script)
+//   check:current=phone    fail unless the window property has that value
+//   check:home.focusIndex=2  same for a property of the child with objectName "home"
 //   shot:home.png          save a screenshot of the window
 //
 // The application quits after the last step. Any unknown step fails the run.
