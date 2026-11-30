@@ -1,14 +1,19 @@
 #pragma once
 
-#include <QElapsedTimer>
 #include <QHash>
 #include <QObject>
+
+class QTimer;
 
 // Turns raw input into RT3 key events for the UI.
 //
 // Today the source is the PC keyboard (an event filter on the application).
-// The keypad microcontroller will feed the same signals later. A key held
-// for 700 ms also sends longPressed() once, e.g. to store a radio station.
+// The keypad microcontroller will feed the same signals later.
+//
+// Knobs and arrows: pressed() at once, repeated while held.
+// Buttons: pressed() on release if let go within 700 ms, otherwise
+// longPressed() once at 700 ms (e.g. to store a radio station). The short
+// press must wait for the release, or a long press would also do the short one.
 // QML sees the one instance made in main() as the singleton KeyInput.
 class KeyInput : public QObject
 {
@@ -35,6 +40,5 @@ protected:
 
 private:
     bool m_simulator = true;
-    QHash<int, QElapsedTimer> m_held;   // Qt key -> time since first press
-    QHash<int, bool> m_longSent;
+    QHash<int, QTimer *> m_longTimers;   // Qt key -> running while a button is held
 };

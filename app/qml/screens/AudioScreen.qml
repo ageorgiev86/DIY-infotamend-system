@@ -40,8 +40,12 @@ ScreenBase {
             }
         }
 
-        if (key === Rt3.List) { toggleList(); return true }
-        if (key === Rt3.Ok) { Audio.playing = !Audio.playing; return true }
+        if (key === Rt3.List) {
+            if (Audio.isBluetooth) screen.message("Музика", "песните се избират от телефона")
+            else toggleList()
+            return true
+        }
+        if (key === Rt3.Ok) { if (Audio.isRadio) Audio.playing = !Audio.playing; else Audio.togglePlay(); return true }
 
         if (Audio.isRadio) {
             const digit = key - Rt3.Digit1
@@ -64,8 +68,8 @@ ScreenBase {
         }
 
         switch (key) {
-        case Rt3.Left: Audio.setTrack(Audio.track - 1); return true
-        case Rt3.Right: Audio.setTrack(Audio.track + 1); return true
+        case Rt3.Left: Audio.previous(); return true
+        case Rt3.Right: Audio.next(); return true
         }
         return false
     }
@@ -175,28 +179,28 @@ ScreenBase {
             width: parent.width - 246; height: parent.height
             spacing: 14
             topPadding: 8
-            readonly property var tr: Audio.tracks[Audio.track]
-            Text { text: Audio.sources[Audio.source]; color: Theme.sub; font.family: Theme.font; font.pixelSize: 14 }
-            Text { text: parent.tr.t; color: Theme.fg; font.family: Theme.font; font.pixelSize: 30; font.bold: true }
-            Text { text: parent.tr.a; color: Theme.sub; font.family: Theme.font; font.pixelSize: 18 }
+            Text { text: Audio.sourceLabel(Audio.source); color: Theme.sub; font.family: Theme.font; font.pixelSize: 14 }
+            Text { width: parent.width; elide: Text.ElideRight; text: Audio.musicTitle; color: Theme.fg; font.family: Theme.font; font.pixelSize: 30; font.bold: true }
+            Text { width: parent.width; elide: Text.ElideRight; text: Audio.musicArtist; color: Theme.sub; font.family: Theme.font; font.pixelSize: 18 }
             Rectangle {
                 width: parent.width; height: 6; radius: 3; color: Theme.track
-                Rectangle { width: parent.width * Audio.position / parent.parent.tr.len; height: 6; radius: 3; color: Theme.accent }
+                Rectangle { width: Audio.musicDuration > 0 ? parent.width * Math.min(1, Audio.musicPosition / Audio.musicDuration) : 0; height: 6; radius: 3; color: Theme.accent }
             }
             Item {
                 width: parent.width; height: 18
-                Text { text: Audio.mmss(Audio.position); color: Theme.sub; font.family: Theme.font; font.pixelSize: 14 }
-                Text { anchors.right: parent.right; text: Audio.mmss(parent.parent.tr.len); color: Theme.sub; font.family: Theme.font; font.pixelSize: 14 }
+                visible: Audio.musicDuration > 0
+                Text { text: Audio.mmss(Audio.musicPosition); color: Theme.sub; font.family: Theme.font; font.pixelSize: 14 }
+                Text { anchors.right: parent.right; text: Audio.mmss(Audio.musicDuration); color: Theme.sub; font.family: Theme.font; font.pixelSize: 14 }
             }
             Row {
                 spacing: 22
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "◄◄"; color: "#C5CDD8"; font.pixelSize: 22 }
                 Card {
                     width: 64; height: 64; radius: 32; focused: true
-                    Text { anchors.centerIn: parent; text: Audio.playing ? "❚❚" : "▶"; color: Theme.fg; font.pixelSize: 24 }
+                    Text { anchors.centerIn: parent; text: Audio.musicPlaying ? "❚❚" : "▶"; color: Theme.fg; font.pixelSize: 24 }
                 }
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "►►"; color: "#C5CDD8"; font.pixelSize: 22 }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "Песен " + (Audio.track + 1) + " от " + Audio.tracks.length; color: Theme.sub; font.family: Theme.font; font.pixelSize: 14 }
+                Text { visible: !Audio.isBluetooth; anchors.verticalCenter: parent.verticalCenter; text: "Песен " + (Audio.track + 1) + " от " + Audio.tracks.length; color: Theme.sub; font.family: Theme.font; font.pixelSize: 14 }
             }
         }
     }

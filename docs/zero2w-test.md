@@ -87,15 +87,61 @@ video=HDMI-A-1:800x480@60
 
 Клавиатурата замества бутоните на RT3: стрелки, Enter (OK), Q/E (копчето), Esc, M, N, A, T, I, K и т.н. Пълният списък и клавишите за симулация на колата (R задна скорост, F1–F10 климатик и парктроник) са в [`app/README.md`](../app/README.md).
 
-## 8. Автоматично стартиране
+## 8. Bluetooth: телефон, SMS, музика
+
+Приложението ползва стандартните части на Linux за Bluetooth:
+
+| Част | За какво |
+|---|---|
+| **BlueZ** | Bluetooth, свързаният телефон, батерията му, сдвояване, управление на музиката |
+| **oFono** | обаждания (хендсфри профил) |
+| **obexd** | контакти, история на обажданията и SMS |
+| **PipeWire** | самият звук на музиката и разговорите |
+| **espeak-ng** | четене на съобщенията на глас (има български глас) |
+
+**Пакети:**
 
 ```sh
-sudo cp app/deploy/rt3ui@.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now rt3ui@$USER
+sudo apt install -y bluez bluez-obexd ofono pipewire pipewire-audio wireplumber \
+    libspa-0.2-bluetooth espeak-ng
 ```
 
-Спиране: `sudo systemctl stop rt3ui@$USER`. Изключване на автоматичното стартиране: `sudo systemctl disable rt3ui@$USER`. Съобщенията на приложението се виждат с `journalctl -u rt3ui@$USER -f`.
+**Разговорите през oFono.** PipeWire трябва да остави хендсфри профила на oFono. В Bookworm (WirePlumber 0.4) създайте `/etc/wireplumber/bluetooth.lua.d/60-rt3ui.lua`:
+
+```lua
+bluez_monitor.properties["bluez5.hfphsp-backend"] = "ofono"
+```
+
+**Права.** Потребителят трябва да е в групата `bluetooth`, а oFono по подразбиране допуска само root. Затова се добавя правило за вашия потребител:
+
+```sh
+sudo usermod -aG bluetooth $USER
+sed "s/USERNAME/$USER/" app/deploy/rt3ui-ofono.conf | sudo tee /etc/dbus-1/system.d/rt3ui-ofono.conf
+sudo systemctl reload dbus
+sudo systemctl enable --now ofono
+```
+
+След това рестартирайте.
+
+**Свързване на телефон:** на екрана „Телефон“ **задръжте OK** (Enter на клавиатурата). Системата става видима за 2 минути. На телефона потърсете Bluetooth устройства и изберете Zero 2 W (името му е името на хоста от Imager). На екрана излиза 6-цифрен код, който трябва да съвпада с кода на телефона. На телефона разрешете достъп до контактите и съобщенията. Следващия път телефонът се свързва сам.
+
+> Тази част е проверена само с фалшиви BlueZ, oFono и obexd (`app/tests/run_bluetooth_test.sh`), не с истински телефон. Настройките на PipeWire и oFono се различават между версиите. Ако нещо не тръгне, пратете ми съобщенията от `journalctl --user -u rt3ui` и `journalctl -u ofono`.
+
+## 9. Автоматично стартиране
+
+Приложението се пуска като **потребителска услуга**: така има достъп до PipeWire и obexd, които работят в сесията на потребителя.
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp app/deploy/rt3ui.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now rt3ui
+sudo loginctl enable-linger $USER
+```
+
+Последната команда кара потребителските услуги да тръгват при включване, без да влизате в системата.
+
+Спиране: `systemctl --user stop rt3ui`. Изключване на автоматичното стартиране: `systemctl --user disable rt3ui`. Съобщенията на приложението: `journalctl --user -u rt3ui -f`.
 
 ## Какво да проверим на Zero 2 W
 

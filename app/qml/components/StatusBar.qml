@@ -37,6 +37,36 @@ Rectangle {
             font.pixelSize: 15
             anchors.verticalCenter: parent.verticalCenter
         }
+        Rectangle {
+            id: callPill
+            visible: Phone.callState !== "" && Phone.callState !== "incoming"
+            anchors.verticalCenter: parent.verticalCenter
+            width: callText.implicitWidth + 20; height: 26; radius: 13; color: "#123222"
+            Text {
+                id: callText
+                anchors.centerIn: parent
+                color: Theme.ok; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold
+                function update() {
+                    if (Phone.callState === "active" && Phone.callStartMs > 0) {
+                        const s = Math.floor((Date.now() - Phone.callStartMs) / 1000)
+                        text = "● " + Phone.callName + " · " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
+                    } else {
+                        text = "● " + Phone.callName + (Phone.callState === "held" ? " · задържан" : " · набиране…")
+                    }
+                }
+                Component.onCompleted: update()
+                Connections { target: Phone; function onCallChanged() { callText.update() } }
+                Timer { interval: 1000; running: callPill.visible; repeat: true; onTriggered: callText.update() }
+            }
+        }
+        Text {
+            visible: Phone.connected && Phone.battery >= 0
+            text: "☎ " + Phone.battery + " %"
+            color: Theme.sub
+            font.family: Theme.font
+            font.pixelSize: 15
+            anchors.verticalCenter: parent.verticalCenter
+        }
         Text {
             text: Car.vehicle.outside + " °C"
             color: Theme.sub

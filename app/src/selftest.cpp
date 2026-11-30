@@ -5,6 +5,7 @@
 #include "rt3.h"
 
 #include <QCoreApplication>
+#include <QFile>
 #include <QImage>
 #include <QKeyEvent>
 #include <QMetaEnum>
@@ -47,8 +48,12 @@ void SelfTest::runNext()
 
     if (step.startsWith(QLatin1String("wait:"))) {
         delay = step.mid(5).toInt();
+    } else if (step.startsWith(QLatin1String("touch:"))) {
+        QFile file(step.mid(6));          // lets a test script know the moment (e.g. a fake phone event)
+        if (!file.open(QIODevice::WriteOnly))
+            return fail(QStringLiteral("cannot create %1").arg(file.fileName()));
     } else if (step.startsWith(QLatin1String("sim:"))) {
-        m_car->simulate(step.mid(4));
+        emit m_keys->simulate(step.mid(4));     // routed by Main.qml to Car or Phone
     } else if (step.startsWith(QLatin1String("shot:"))) {
         const auto roots = m_engine->rootObjects();
         auto *window = roots.isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(roots.first());
@@ -58,17 +63,26 @@ void SelfTest::runNext()
         if (!window->grabWindow().save(path))
             return fail(QStringLiteral("could not save %1").arg(path));
         qInfo("selftest: saved %s", qPrintable(path));
-    } else if (step.startsWith(QLatin1String("qtkey:"))) {
+    } else if (step.startsWith(QLatin1String("qtkey:")) || step.startsWith(QLatin1String("qthold:"))) {
+        const bool hold = step.startsWith(QLatin1String("qthold:"));
         bool ok = false;
-        const int qtKey = QMetaEnum::fromType<Qt::Key>().keyToValue(step.mid(6).toLatin1().constData(), &ok);
+        const int qtKey = QMetaEnum::fromType<Qt::Key>().keyToValue(step.mid(hold ? 7 : 6).toLatin1().constData(), &ok);
         const auto roots = m_engine->rootObjects();
         QObject *target = roots.isEmpty() ? nullptr : roots.first();
         if (!ok || !target)
             return fail(QStringLiteral("bad step '%1'").arg(step));
         QKeyEvent press(QEvent::KeyPress, qtKey, Qt::NoModifier);
-        QKeyEvent release(QEvent::KeyRelease, qtKey, Qt::NoModifier);
         QCoreApplication::sendEvent(target, &press);
-        QCoreApplication::sendEvent(target, &release);
+        auto release = [target, qtKey] {
+            QKeyEvent ev(QEvent::KeyRelease, qtKey, Qt::NoModifier);
+            QCoreApplication::sendEvent(target, &ev);
+        };
+        if (hold) {
+            QTimer::singleShot(900, target, release);     // past the 700 ms long press
+            delay = 1100;
+        } else {
+            release();
+        }
     } else if (step.startsWith(QLatin1String("hold:"))) {
         bool ok = false;
         const int key = keys.keyToValue(step.mid(5).toLatin1().constData(), &ok);

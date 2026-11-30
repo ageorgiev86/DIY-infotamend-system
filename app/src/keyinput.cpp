@@ -3,6 +3,7 @@
 #include "rt3.h"
 
 #include <QKeyEvent>
+#include <QTimer>
 
 namespace {
 
@@ -82,6 +83,8 @@ QString simulatorActionFor(int qtKey)
     case Qt::Key_F8: return QStringLiteral("pdc");
     case Qt::Key_F9: return QStringLiteral("pdcoff");
     case Qt::Key_F10: return QStringLiteral("esp");
+    case Qt::Key_Z: return QStringLiteral("phone:call");
+    case Qt::Key_W: return QStringLiteral("phone:msg");
     default: return {};
     }
 }
@@ -110,11 +113,17 @@ bool KeyInput::eventFilter(QObject *watched, QEvent *event)
     const int qtKey = ke->key();
 
     if (event->type() == QEvent::KeyRelease) {
-        if (!ke->isAutoRepeat()) {
-            m_held.remove(qtKey);
-            m_longSent.remove(qtKey);
+        const int key = rt3KeyFor(qtKey);
+        if (!ke->isAutoRepeat() && key >= 0 && !repeats(key)) {
+            // a button: short press counts on release, unless it already became a long press
+            QTimer *timer = m_longTimers.value(qtKey);
+            const bool wasHeld = timer && timer->isActive();
+            if (timer)
+                timer->stop();
+            if (wasHeld)
+                emit pressed(key);
         }
-        return rt3KeyFor(qtKey) >= 0;
+        return key >= 0;
     }
 
     if (m_simulator && !ke->isAutoRepeat()) {
@@ -129,20 +138,24 @@ bool KeyInput::eventFilter(QObject *watched, QEvent *event)
     if (key < 0)
         return QObject::eventFilter(watched, event);
 
-    if (!ke->isAutoRepeat()) {
-        m_held[qtKey].start();
-        m_longSent[qtKey] = false;
+    // Knobs and arrows act at once and repeat while held.
+    if (repeats(key)) {
         emit pressed(key);
         return true;
     }
+    if (ke->isAutoRepeat())
+        return true;
 
-    // Auto-repeat: knobs and arrows repeat, other keys may turn into a long press.
-    if (repeats(key)) {
-        emit pressed(key);
-    } else if (!m_longSent.value(qtKey) && m_held.contains(qtKey)
-               && m_held[qtKey].elapsed() >= kLongPressMs) {
-        m_longSent[qtKey] = true;
-        emit longPressed(key);
+    // Buttons wait: released before 700 ms is a short press (sent on release),
+    // held for 700 ms is a long press (sent then, and the release is ignored).
+    QTimer *timer = m_longTimers.value(qtKey);
+    if (!timer) {
+        timer = new QTimer(this);
+        timer->setSingleShot(true);
+        timer->setInterval(kLongPressMs);
+        connect(timer, &QTimer::timeout, this, [this, key] { emit longPressed(key); });
+        m_longTimers.insert(qtKey, timer);
     }
+    timer->start();
     return true;
 }

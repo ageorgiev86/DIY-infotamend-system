@@ -1,7 +1,10 @@
 #include "carstate.h"
 #include "keyinput.h"
+#include "phone/bluezphone.h"
+#include "phone/mockphone.h"
 #include "rt3.h"
 #include "selftest.h"
+#include "speech.h"
 
 #include <QCommandLineParser>
 #include <QGuiApplication>
@@ -9,6 +12,8 @@
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QtQml/qqml.h>
+
+#include <memory>
 
 int main(int argc, char *argv[])
 {
@@ -26,7 +31,10 @@ int main(int argc, char *argv[])
     QCommandLineOption selftest(QStringLiteral("selftest"),
                                 QStringLiteral("Run comma-separated test steps, then quit. See selftest.h."),
                                 QStringLiteral("steps"));
-    parser.addOptions({ fullscreen, noSimulator, selftest });
+    QCommandLineOption phoneOption(QStringLiteral("phone"),
+                                   QStringLiteral("Phone backend: auto (Bluetooth if BlueZ runs, else example data), bluez or mock."),
+                                   QStringLiteral("kind"), QStringLiteral("auto"));
+    parser.addOptions({ fullscreen, noSimulator, selftest, phoneOption });
     parser.process(app);
 
     // Car state and key input are created here so that the keypad link and the
@@ -41,6 +49,18 @@ int main(int argc, char *argv[])
     qmlRegisterUncreatableType<Rt3>("Rt3Ui", 1, 0, "Rt3", QStringLiteral("Rt3 only provides the Key enum"));
     qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "Car", &car);
     qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "KeyInput", &keys);
+
+    // The phone: real Bluetooth when BlueZ is there, otherwise example data.
+    const QString phoneKind = parser.value(phoneOption);
+    std::unique_ptr<PhoneBackend> phone;
+    if (phoneKind == QLatin1String("bluez") || (phoneKind == QLatin1String("auto") && BluezPhone::bluezPresent()))
+        phone = std::make_unique<BluezPhone>();
+    else
+        phone = std::make_unique<MockPhone>();
+    qInfo("phone: %s", qPrintable(phone->kind()));
+    qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "Phone", phone.get());
+    Speech speech;
+    qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "Speech", &speech);
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("startFullScreen"), parser.isSet(fullscreen));

@@ -2,19 +2,32 @@ cmake_minimum_required(VERSION 3.16)
 
 project(rt3ui VERSION 0.1 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Qt 6.4 is what Raspberry Pi OS Bookworm ships; keep to APIs available there.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick DBus Test)
 
 qt_standard_project_setup()
+
+# Phone over Bluetooth, shared by the app and its tests.
+qt_add_library(rt3phone STATIC
+    src/phone/vcard.cpp
+    src/phone/phonebackend.cpp
+    src/phone/mockphone.cpp
+    src/phone/bluezphone.cpp
+    src/phone/btagent.cpp
+    src/phone/dbustypes.cpp
+)
+target_include_directories(rt3phone PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(rt3phone PUBLIC Qt6::Core Qt6::DBus)
 
 qt_add_executable(rt3ui
     src/main.cpp
     src/keyinput.cpp
     src/carstate.cpp
     src/selftest.cpp
+    src/speech.cpp
     src/rt3.h
 )
 
@@ -44,11 +57,20 @@ qt_add_qml_module(rt3ui
         qml/screens/ParkingOverlay.qml
         qml/screens/AudioScreen.qml
         qml/screens/SoundScreen.qml
+        qml/screens/PhoneScreen.qml
+        qml/screens/MessagesScreen.qml
+        qml/components/CallOverlay.qml
 )
 
 # The generated QML type registration includes the headers by name.
 target_include_directories(rt3ui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
-target_link_libraries(rt3ui PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+target_link_libraries(rt3ui PRIVATE rt3phone Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+
+# Unit tests: ctest --test-dir <build>
+enable_testing()
+qt_add_executable(tst_vcard tests/tst_vcard.cpp)
+target_link_libraries(tst_vcard PRIVATE rt3phone Qt6::Test)
+add_test(NAME vcard COMMAND tst_vcard)
 
 install(TARGETS rt3ui RUNTIME DESTINATION bin)

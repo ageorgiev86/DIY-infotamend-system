@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import Rt3Ui
 
 // Audio state shared by the screens: volume, source, FM radio, music player,
 // equalizer, balance and loudness. Example data for now. Later the FM tuner,
@@ -15,7 +16,15 @@ QtObject {
     readonly property var sources: ["FM радио", "Bluetooth · Моят телефон", "USB", "Android Auto"]
     property int source: 1
     readonly property bool isRadio: source === 0
+    readonly property bool isBluetooth: source === 1
+    // music from the phone over Bluetooth (AVRCP) when a phone plays something
+    readonly property bool btReady: isBluetooth && Phone.connected && Phone.media.available
     property bool playing: true
+
+    function sourceLabel(i) {
+        if (i === 1) return "Bluetooth · " + (Phone.connected ? Phone.deviceName : "няма телефон")
+        return sources[i]
+    }
 
     // ---- FM radio ----
     readonly property var bands: ["FM1", "FM2", "FM3"]
@@ -78,15 +87,45 @@ QtObject {
 
     function setTrack(i) { track = (i + tracks.length) % tracks.length; position = 0 }
     function mmss(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
-    function nowPlaying() { return isRadio ? radioLabel() : tracks[track].t }
+    function nowPlaying() { return isRadio ? radioLabel() : musicTitle }
+
+    // What the music view shows: the phone's player over Bluetooth, or the local example tracks.
+    property int tick: 0                 // moves the Bluetooth position on between phone updates
+    readonly property string musicTitle: btReady ? (Phone.media.title || "Без име")
+        : isBluetooth ? (Phone.connected ? "Пуснете музика на телефона" : "Няма свързан телефон")
+        : tracks[track].t
+    readonly property string musicArtist: btReady ? Phone.media.artist : isBluetooth ? "" : tracks[track].a
+    readonly property int musicDuration: btReady ? Math.round(Phone.media.duration / 1000) : isBluetooth ? 0 : tracks[track].len
+    readonly property int musicPosition: btReady ? (tick, Math.round(Phone.media.position / 1000)) : isBluetooth ? 0 : position
+    readonly property bool musicPlaying: btReady ? Phone.media.playing : playing
+
+    function next() {
+        if (isRadio) seek(1)
+        else if (btReady) Phone.mediaNext()
+        else if (!isBluetooth) setTrack(track + 1)
+    }
+    function previous() {
+        if (isRadio) seek(-1)
+        else if (btReady) Phone.mediaPrevious()
+        else if (!isBluetooth) setTrack(track - 1)
+    }
+    function togglePlay() {
+        if (btReady) { if (Phone.media.playing) Phone.mediaPause(); else Phone.mediaPlay() }
+        else playing = !playing
+    }
 
     property Timer ticker: Timer {
         interval: 1000; repeat: true
-        running: audio.playing && !audio.isRadio
+        running: audio.playing && !audio.isRadio && !audio.isBluetooth
         onTriggered: {
             audio.position += 1
             if (audio.position >= audio.tracks[audio.track].len) audio.setTrack(audio.track + 1)
         }
+    }
+    property Timer btTicker: Timer {
+        interval: 1000; repeat: true
+        running: audio.btReady && Phone.media.playing
+        onTriggered: audio.tick++
     }
 
     // ---- equalizer, balance, loudness (CamillaDSP settings) ----

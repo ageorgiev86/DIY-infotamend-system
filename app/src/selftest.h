@@ -12,9 +12,12 @@ class QQmlApplicationEngine;
 //
 //   Menu,Right,Ok          press RT3 keys (names from Rt3::Key)
 //   hold:Digit6            long press
-//   qtkey:Key_Right        a real key press through the keyboard filter
+//   qtkey:Key_Right        a real key press and release through the keyboard filter
+//   qthold:Key_6           a real key held for 900 ms (long press)
 //   sim:reverse            car simulation action (see CarState::simulate)
+//   sim:phone:call         phone simulation action (see MockPhone::simulate)
 //   wait:500               wait in milliseconds
+//   touch:/tmp/x           create an empty file (signals an outside test script)
 //   shot:home.png          save a screenshot of the window
 //
 // The application quits after the last step. Any unknown step fails the run.

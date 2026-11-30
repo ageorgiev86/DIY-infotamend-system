@@ -1,0 +1,25 @@
+# Starts the infotainment UI full screen at boot, as a user service.
+# A user service gets the session D-Bus, PipeWire (Bluetooth audio and calls)
+# and obexd (contacts, SMS), which a system service would not have.
+#
+# Install (as the normal user, not root):
+#   mkdir -p ~/.config/systemd/user
+#   cp app/deploy/rt3ui.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now rt3ui
+#   sudo loginctl enable-linger $USER      # start at boot without logging in
+
+[Unit]
+Description=RT3 infotainment UI
+After=pipewire.service wireplumber.service
+
+[Service]
+Environment=QT_QPA_PLATFORM=eglfs
+Environment=QT_QPA_EGLFS_INTEGRATION=eglfs_kms
+WorkingDirectory=%h/diy-infotamend-system
+ExecStart=%h/diy-infotamend-system/build/rt3ui --fullscreen
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

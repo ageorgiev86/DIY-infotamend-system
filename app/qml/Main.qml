@@ -45,8 +45,28 @@ Window {
         popups.show(title, value, level)
     }
 
+    function readLatestMessage() {
+        for (const c of Phone.conversations) {
+            for (let i = c.messages.length - 1; i >= 0; i--) {
+                if (!c.messages[i].me) { Speech.say(c.name + " пише: " + c.messages[i].text); return }
+            }
+        }
+        showPopup("Съобщения", "няма съобщения")
+    }
+
     function handleKey(key, isLong) {
         if (dark === 2) { dark = 0; return }      // any key wakes the screen
+
+        // an incoming call takes the green and red keys before anything else
+        if (Phone.callState === "incoming") {
+            if (key === Rt3.Green || key === Rt3.Ok) { Phone.answer(); return }
+            if (key === Rt3.Red || key === Rt3.Esc) { Phone.hangup(); return }
+            if (key !== Rt3.VolUp && key !== Rt3.VolDown && key !== Rt3.VolPress) return
+        }
+        if (key === Rt3.Red) {
+            if (Phone.callState !== "") Phone.hangup()
+            return
+        }
 
         // keys that work everywhere, also on the parking screen
         switch (key) {
@@ -100,14 +120,23 @@ Window {
             if (current !== "audio") showPopup("Източник", Audio.isRadio ? "FM радио · " + Audio.radioLabel() : Audio.sources[Audio.source])
             return
         case Rt3.Prev: case Rt3.Next:
-            if (Audio.isRadio) Audio.seek(key === Rt3.Next ? 1 : -1)
-            else Audio.setTrack(Audio.track + (key === Rt3.Next ? 1 : -1))
+            if (key === Rt3.Next) Audio.next(); else Audio.previous()
             if (current !== "audio") showPopup(Audio.isRadio ? "Радио" : "Музика", Audio.nowPlaying())
             return
         case Rt3.List:
-            if (current !== "audio") { go("audio"); audioScreen.toggleList(); return }
-            break
-        case Rt3.Tel: case Rt3.Green: go("phone"); return
+            // screens with their own list (phone, audio) use LIST; elsewhere it opens the audio list
+            if (current === "audio" || screenById(current).handleKey(key, isLong)) return
+            go("audio"); audioScreen.toggleList()
+            return
+        case Rt3.Tel: go("phone"); return
+        case Rt3.Green:
+            if (current === "phone") phoneScreen.handleKey(key, isLong)
+            else if (current === "messages") messagesScreen.handleKey(key, isLong)
+            else go("phone")
+            return
+        case Rt3.Ta:
+            if (current === "messages") messagesScreen.readAloud(); else readLatestMessage()
+            return
         case Rt3.Msgs: go("messages"); return
         case Rt3.Clim: go("climate"); popups.hide(); return
         case Rt3.Eq:
@@ -130,7 +159,10 @@ Window {
         target: KeyInput
         function onPressed(key) { win.handleKey(key, false) }
         function onLongPressed(key) { win.handleKey(key, true) }
-        function onSimulate(action) { Car.simulate(action) }
+        function onSimulate(action) {
+            if (action.startsWith("phone:")) Phone.simulate(action.slice(6))
+            else Car.simulate(action)
+        }
     }
 
     Connections {
@@ -145,6 +177,16 @@ Window {
         }
         function onCarEvent(title, value) { win.showPopup(title, value) }
         function onPdcChanged() { win.frontDismissed = false }
+    }
+
+    Connections {
+        target: Phone
+        function onNotify(title, value) { win.showPopup(title, value) }
+        function onMessageReceived(name, text) {
+            // while driving the text is not shown; it is read aloud if that is switched on
+            win.showPopup("Ново съобщение от " + name, Car.driving ? "натиснете TA/PTY, за да го чуете" : text)
+            if (Car.driving && settingsScreen.values.readAloud) Speech.say(name + " пише: " + text)
+        }
     }
 
     StatusBar {
@@ -174,14 +216,8 @@ Window {
             id: audioScreen; anchors.fill: parent; visible: win.current === "audio"
             onMessage: (title, value) => win.showPopup(title, value)
         }
-        PlaceholderScreen {
-            id: phoneScreen; anchors.fill: parent; visible: win.current === "phone"
-            title: "Телефон"; message: "Bluetooth хендсфри с оригиналния микрофон"; stage: "предстои: етап Звук и Bluetooth"
-        }
-        PlaceholderScreen {
-            id: messagesScreen; anchors.fill: parent; visible: win.current === "messages"
-            title: "Съобщения"; message: "SMS през Bluetooth, четене на глас"; stage: "предстои: етап Звук и Bluetooth"
-        }
+        PhoneScreen { id: phoneScreen; anchors.fill: parent; visible: win.current === "phone" }
+        MessagesScreen { id: messagesScreen; anchors.fill: parent; visible: win.current === "messages" }
         SoundScreen { id: soundScreen; anchors.fill: parent; visible: win.current === "sound" }
         VehicleScreen { id: vehicleScreen; anchors.fill: parent; visible: win.current === "vehicle" }
         SettingsScreen { id: settingsScreen; anchors.fill: parent; visible: win.current === "settings" }
@@ -204,6 +240,10 @@ Window {
 
     PopupLayer {
         id: popups
+        anchors.fill: parent
+    }
+
+    CallOverlay {
         anchors.fill: parent
     }
 

@@ -14,15 +14,16 @@ ScreenBase {
     signal open(string screenId)
 
     property int focusIndex: 0
+    readonly property int unread: Phone.conversations.filter(c => c.unread).length
 
     readonly property var tiles: [
         { id: "nav", t: "Навигация", k: "NAV", s: "Android Auto — предстои",
           icon: "M3 11 22 2l-9 19-2-8z" },
-        { id: "audio", t: "Аудио", k: "AUDIO", s: Audio.nowPlaying() + (Audio.playing ? "" : " · пауза"),
+        { id: "audio", t: "Аудио", k: "AUDIO", s: Audio.nowPlaying() + ((Audio.isRadio ? Audio.playing : Audio.musicPlaying) ? "" : " · пауза"),
           icon: "M9 18V5l12-2v13M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M15 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" },
-        { id: "phone", t: "Телефон", k: "TEL", s: "Bluetooth — предстои",
+        { id: "phone", t: "Телефон", k: "TEL", s: Phone.connected ? Phone.deviceName + " · свързан" : "няма свързан телефон", ok: Phone.connected,
           icon: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" },
-        { id: "messages", t: "Съобщения", k: "︽", s: "предстои",
+        { id: "messages", t: "Съобщения", k: "︽", s: screen.unread > 0 ? screen.unread + " нови" : "няма нови", accent: screen.unread > 0,
           icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
         { id: "vehicle", t: "Автомобил", k: "TRIP", s: "Запас " + Car.vehicle.fuelRange + " км", warn: true,
           icon: "M3 16v-3.5L5.2 7.4A2 2 0 0 1 7 6.2h10a2 2 0 0 1 1.8 1.2L21 12.5V16a1 1 0 0 1-1 1h-1M5 17H4a1 1 0 0 1-1-1M9 17h6M3 12.5h18M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" },
@@ -81,7 +82,7 @@ ScreenBase {
                         width: parent.width
                         text: modelData.s
                         elide: Text.ElideRight
-                        color: modelData.warn ? Theme.warn : Theme.sub
+                        color: modelData.warn ? Theme.warn : modelData.ok ? Theme.ok : modelData.accent ? Theme.accent : Theme.sub
                         font.family: Theme.font; font.pixelSize: 15
                     }
                 }
