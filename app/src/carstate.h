@@ -1,0 +1,71 @@
+#pragma once
+
+#include <QObject>
+#include <QVariantList>
+#include <QVariantMap>
+
+// Everything the UI knows about the car: climate, vehicle data, parking
+// sensors, reverse gear. Today the values are simulated; later the keypad /
+// CAN microcontroller will set them from the car bus. The UI only reads this.
+// QML sees the one instance made in main() as the singleton Car.
+class CarState : public QObject
+{
+    Q_OBJECT
+
+    Q_PROPERTY(bool reverse READ reverse NOTIFY reverseChanged)
+    Q_PROPERTY(bool driving READ driving NOTIFY drivingChanged)
+    Q_PROPERTY(QVariantMap climate READ climate NOTIFY climateChanged)
+    Q_PROPERTY(QVariantMap vehicle READ vehicle NOTIFY vehicleChanged)
+    // Parking sensors, left to right, distance in metres; -1 = nothing detected.
+    Q_PROPERTY(QVariantList pdcFront READ pdcFront NOTIFY pdcChanged)
+    Q_PROPERTY(QVariantList pdcRear READ pdcRear NOTIFY pdcChanged)
+    Q_PROPERTY(bool pdcOff READ pdcOff NOTIFY pdcChanged)
+
+public:
+    explicit CarState(QObject *parent = nullptr);
+
+    bool reverse() const { return m_reverse; }
+    bool driving() const { return m_driving; }
+    QVariantMap climate() const;
+    QVariantMap vehicle() const;
+    QVariantList pdcFront() const;
+    QVariantList pdcRear() const;
+    bool pdcOff() const { return m_pdcOff; }
+
+    // Simulator actions: "reverse", "driving", "drv+", "drv-", "pas+", "pas-",
+    // "fan+", "fan-", "auto", "recirc", "fresh", "front", "rear", "dl+", "dr+",
+    // "pdc" (next obstacle scenario), "pdcoff", "esp".
+    Q_INVOKABLE void simulate(const QString &action);
+
+signals:
+    void reverseChanged();
+    void drivingChanged();
+    void climateChanged();
+    void vehicleChanged();
+    void pdcChanged();
+    // A climate value changed on the climate panel; field names the value
+    // ("l", "r", "fan", "auto", "dl", "dr", "front", "rear", "recirc").
+    void climateEvent(const QString &field);
+    // Other car events worth a pop-up window (ESP, parking sensors off...).
+    void carEvent(const QString &title, const QString &value);
+
+private:
+    struct Climate {
+        double left = 21.5;
+        double right = 22.0;
+        int fan = 3;            // 0..7
+        bool autoMode = true;
+        bool recirc = false;
+        int distLeft = 1;       // index into the air direction list
+        int distRight = 1;
+        bool frontDefrost = false;
+        bool rearDefrost = false;
+    };
+
+    bool m_reverse = false;
+    bool m_driving = false;
+    bool m_pdcOff = false;
+    bool m_esp = true;
+    int m_pdcScenario = 1;
+    Climate m_climate;
+};

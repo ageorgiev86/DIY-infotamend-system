@@ -1,0 +1,87 @@
+#include "selftest.h"
+
+#include "carstate.h"
+#include "keyinput.h"
+#include "rt3.h"
+
+#include <QCoreApplication>
+#include <QImage>
+#include <QKeyEvent>
+#include <QMetaEnum>
+#include <QQmlApplicationEngine>
+#include <QQuickWindow>
+#include <QTimer>
+
+namespace {
+constexpr int kStepDelayMs = 120;   // let bindings and animations settle between steps
+}
+
+SelfTest::SelfTest(QQmlApplicationEngine *engine, KeyInput *keys, CarState *car,
+                   const QStringList &steps, QObject *parent)
+    : QObject(parent), m_engine(engine), m_keys(keys), m_car(car), m_steps(steps)
+{
+}
+
+void SelfTest::start()
+{
+    QTimer::singleShot(400, this, &SelfTest::runNext);
+}
+
+void SelfTest::fail(const QString &message)
+{
+    qCritical("selftest: %s", qPrintable(message));
+    QCoreApplication::exit(1);
+}
+
+void SelfTest::runNext()
+{
+    if (m_index >= m_steps.size()) {
+        qInfo("selftest: %lld steps done", static_cast<long long>(m_steps.size()));
+        QCoreApplication::exit(0);
+        return;
+    }
+
+    const QString step = m_steps.at(m_index++).trimmed();
+    int delay = kStepDelayMs;
+    const QMetaEnum keys = QMetaEnum::fromType<Rt3::Key>();
+
+    if (step.startsWith(QLatin1String("wait:"))) {
+        delay = step.mid(5).toInt();
+    } else if (step.startsWith(QLatin1String("sim:"))) {
+        m_car->simulate(step.mid(4));
+    } else if (step.startsWith(QLatin1String("shot:"))) {
+        const auto roots = m_engine->rootObjects();
+        auto *window = roots.isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(roots.first());
+        if (!window)
+            return fail(QStringLiteral("no window to grab"));
+        const QString path = step.mid(5);
+        if (!window->grabWindow().save(path))
+            return fail(QStringLiteral("could not save %1").arg(path));
+        qInfo("selftest: saved %s", qPrintable(path));
+    } else if (step.startsWith(QLatin1String("qtkey:"))) {
+        bool ok = false;
+        const int qtKey = QMetaEnum::fromType<Qt::Key>().keyToValue(step.mid(6).toLatin1().constData(), &ok);
+        const auto roots = m_engine->rootObjects();
+        QObject *target = roots.isEmpty() ? nullptr : roots.first();
+        if (!ok || !target)
+            return fail(QStringLiteral("bad step '%1'").arg(step));
+        QKeyEvent press(QEvent::KeyPress, qtKey, Qt::NoModifier);
+        QKeyEvent release(QEvent::KeyRelease, qtKey, Qt::NoModifier);
+        QCoreApplication::sendEvent(target, &press);
+        QCoreApplication::sendEvent(target, &release);
+    } else if (step.startsWith(QLatin1String("hold:"))) {
+        bool ok = false;
+        const int key = keys.keyToValue(step.mid(5).toLatin1().constData(), &ok);
+        if (!ok)
+            return fail(QStringLiteral("unknown key in step '%1'").arg(step));
+        m_keys->inject(key, true);
+    } else if (!step.isEmpty()) {
+        bool ok = false;
+        const int key = keys.keyToValue(step.toLatin1().constData(), &ok);
+        if (!ok)
+            return fail(QStringLiteral("unknown step '%1'").arg(step));
+        m_keys->inject(key, false);
+    }
+
+    QTimer::singleShot(delay, this, &SelfTest::runNext);
+}
