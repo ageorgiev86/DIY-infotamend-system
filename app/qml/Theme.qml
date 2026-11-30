@@ -30,5 +30,5 @@ QtObject {
 
     function temp(t) { return t.toFixed(1).replace(".", ",") + " °C" }
     function metres(d) { return d.toFixed(2).replace(".", ",") + " м" }
-    function pdcColor(d) { return d < 0 ? muted : d < 0.4 ? bad : d < 0.8 ? "#FF9F43" : "#FFD166" }
+    function pdcColor(d) { return d < 0 ? muted : d < 0.4 ? bad : d < 0.8 ? "#FF9F43" : "#5CBF60" }
 }
