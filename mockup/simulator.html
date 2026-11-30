@@ -104,7 +104,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 .notch{position:absolute;inset:0;pointer-events:none;transform:rotate(var(--a,0deg))}
 .notch i{position:absolute;left:50%;top:4px;width:4px;height:11px;margin-left:-2px;border-radius:2px;background:var(--keyfn)}
 /* small pop-up window shown over any screen */
-.pop{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);min-width:280px;max-width:720px;padding:12px 18px;border-radius:16px;background:#141922;border:1px solid #2F3A49;box-shadow:0 10px 30px rgba(0,0,0,.55);display:flex;align-items:center;gap:14px;z-index:6;white-space:nowrap}
+.pop{position:absolute;left:50%;top:calc(50% + 4px);transform:translate(-50%,-50%);min-width:280px;max-width:720px;padding:12px 18px;border-radius:16px;background:#141922;border:1px solid #2F3A49;box-shadow:0 10px 30px rgba(0,0,0,.55);display:flex;align-items:center;gap:14px;z-index:6;white-space:nowrap}
 .pt{font-size:13px;color:var(--sub)}
 .pv{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 .pbar{height:6px;border-radius:3px;background:#2A3442;margin-top:6px;overflow:hidden}
@@ -991,8 +991,7 @@ function scene(c, opts) {
       html += '<div class="ring"><span style="font-size:16px;color:var(--sub)">Входящо обаждане</span><span style="font-size:40px;font-weight:700">' + S.call.name + '</span><span style="font-size:16px;color:var(--sub)">' + kb('<span style="color:var(--ok)">Зелен</span>') + ' приеми · ' + kb('<span style="color:var(--bad)">Червен</span>') + ' откажи</span></div>';
     }
     // on the parking screens the window moves aside so it never hides the sensor zones
-    var popPos = scr === 'parking' ? ' style="left:295px;top:110px;bottom:auto"' : scr === 'pdc' ? ' style="left:auto;right:14px;transform:none"' : scr === 'music' ? ' style="top:70px;bottom:auto"' : '';
-    if (S.pop && Date.now() < S.pop.until) html += '<div class="pop"' + popPos + '>' + S.pop.html + '</div>';
+    if (S.pop && Date.now() < S.pop.until) html += '<div class="pop">' + S.pop.html + '</div>';
     if (S.dark === 2) html += '<div class="off">Екранът е изключен · натиснете бутон</div>';
     screen.innerHTML = html;
     screen.classList.toggle('night', S.dark === 1);

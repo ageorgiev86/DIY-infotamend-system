@@ -42,13 +42,7 @@ Window {
     }
 
     // where the pop-up window goes so that it hides nothing important
-    function popupPlacement() {
-        if (parkingShown) return parking.pdcOnly ? "right" : "top"
-        // on the radio the top right corner is free; the frequency and presets stay visible
-        return current === "audio" && Audio.isRadio ? "topright" : "bottom"
-    }
     function showPopup(title, value, level) {
-        popups.placement = popupPlacement()
         popups.show(title, value, level)
     }
 
@@ -185,7 +179,6 @@ Window {
             } else if (win.current === "climate" && !win.parkingShown) {
                 climateScreen.flash(field)
             } else {
-                popups.placement = win.popupPlacement()
                 popups.showClimate(field)
             }
         }

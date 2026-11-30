@@ -7,7 +7,6 @@ Item {
     id: layer
 
     // "bottom" normally; "top", "right" or "topright" where the bottom would hide something.
-    property string placement: "bottom"
 
     property string mode: ""        // "", "simple", "climate"
     property string title
@@ -35,10 +34,9 @@ Item {
         radius: 16
         color: "#141922"
         border.color: "#2F3A49"
-        x: layer.placement === "right" || layer.placement === "topright" ? layer.width - width - 14 : (layer.width - width) / 2
-        y: layer.placement === "top" ? Theme.barHeight + 66
-         : layer.placement === "topright" ? Theme.barHeight + 14
-         : layer.height - Theme.hintHeight - 14 - height
+        // always in the middle, between the top and bottom bars
+        x: (layer.width - width) / 2
+        y: Theme.barHeight + (layer.height - Theme.barHeight - Theme.hintHeight - height) / 2
 
         Item {
             id: content
