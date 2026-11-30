@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Qt 6.4 is what Raspberry Pi OS Bookworm ships; keep to APIs available there.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Multimedia DBus Test)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Multimedia DBus WebSockets Test)
 
 qt_standard_project_setup()
 
@@ -21,6 +21,13 @@ qt_add_library(rt3phone STATIC
 )
 target_include_directories(rt3phone PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(rt3phone PUBLIC Qt6::Core Qt6::DBus)
+
+# Sound processing control (CamillaDSP), shared by the app and its tests.
+qt_add_library(rt3audio STATIC
+    src/audio/dspcontrol.cpp
+)
+target_include_directories(rt3audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(rt3audio PUBLIC Qt6::Core Qt6::WebSockets)
 
 qt_add_executable(rt3ui
     src/main.cpp
@@ -67,12 +74,15 @@ qt_add_qml_module(rt3ui
 # The generated QML type registration includes the headers by name.
 target_include_directories(rt3ui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
-target_link_libraries(rt3ui PRIVATE rt3phone Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Multimedia)
+target_link_libraries(rt3ui PRIVATE rt3phone rt3audio Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Multimedia)
 
 # Unit tests: ctest --test-dir <build>
 enable_testing()
 qt_add_executable(tst_vcard tests/tst_vcard.cpp)
 target_link_libraries(tst_vcard PRIVATE rt3phone Qt6::Test)
 add_test(NAME vcard COMMAND tst_vcard)
+qt_add_executable(tst_dsp tests/tst_dsp.cpp)
+target_link_libraries(tst_dsp PRIVATE rt3audio Qt6::Test)
+add_test(NAME dsp COMMAND tst_dsp)
 
 install(TARGETS rt3ui RUNTIME DESTINATION bin)

@@ -1,3 +1,4 @@
+#include "audio/dspcontrol.h"
 #include "carstate.h"
 #include "hw/gpioinput.h"
 #include "keyinput.h"
@@ -46,8 +47,11 @@ int main(int argc, char *argv[])
     QCommandLineOption cameraOption(QStringLiteral("camera"), QStringLiteral("Camera to use, by (part of) its name."),
                                     QStringLiteral("name"));
     QCommandLineOption cameraMirror(QStringLiteral("camera-mirror"), QStringLiteral("Flip the camera picture left to right."));
+    QCommandLineOption dspUrl(QStringLiteral("dsp-url"), QStringLiteral("CamillaDSP websocket address."),
+                              QStringLiteral("url"), QStringLiteral("ws://127.0.0.1:1234"));
+    QCommandLineOption noDsp(QStringLiteral("no-dsp"), QStringLiteral("Do not control CamillaDSP."));
     parser.addOptions({ fullscreen, noSimulator, selftest, phoneOption, gpioChip, gpioReverse, gpioLights,
-                        gpioActiveHigh, cameraOption, cameraMirror });
+                        gpioActiveHigh, cameraOption, cameraMirror, dspUrl, noDsp });
     parser.process(app);
 
     // Car state and key input are created here so that the keypad link and the
@@ -74,6 +78,8 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "Phone", phone.get());
     Speech speech;
     qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "Speech", &speech);
+    DspControl dsp(parser.isSet(noDsp) ? QUrl() : QUrl(parser.value(dspUrl)));
+    qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "Dsp", &dsp);
 
     // Signals from the car on GPIO pins (reverse gear, lights), when configured.
     auto gpioSignal = [&](const QCommandLineOption &option, void (CarState::*set)(bool), const char *name) {

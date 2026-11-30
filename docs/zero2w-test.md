@@ -24,8 +24,9 @@
 ```sh
 sudo apt update
 sudo apt install -y git cmake g++ qt6-base-dev qt6-declarative-dev \
+    qt6-multimedia-dev qt6-websockets-dev \
     qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtqml-workerscript \
-    fonts-inter
+    qml6-module-qtmultimedia gstreamer1.0-plugins-good fonts-inter espeak-ng
 ```
 
 ## 3. Повече swap за сглобяването
@@ -168,7 +169,45 @@ sudo apt install -y qml6-module-qtmultimedia gstreamer1.0-plugins-good
 
 > Не съм проверил с истински пинове и камера. Тук няма такъв хардуер. Ако не тръгнат, пратете ми какво пише при стартиране за `gpio` и съобщението на екрана на камерата.
 
-## 10. Автоматично стартиране
+## 10. Звукова обработка (CamillaDSP)
+
+Еквалайзерът, балансът, loudness и силата на звука от екрана „Звук“ управляват **CamillaDSP**. Пътят на звука:
+
+```
+приложения → PipeWire → виртуална звукова карта (ALSA loopback) → CamillaDSP → HDMI / DAC
+```
+
+1. **Виртуалната звукова карта**, зарежда се при всяко включване:
+
+   ```sh
+   echo snd-aloop | sudo tee /etc/modules-load.d/snd-aloop.conf
+   sudo modprobe snd-aloop
+   ```
+
+2. **CamillaDSP:** изтеглете версията за `aarch64` (Linux, 64-bit ARM) от страницата с издания на проекта в GitHub (HEnquist/camilladsp) и я разархивирайте в `~/camilladsp/`.
+
+3. **Конфигурация и услуга:**
+
+   ```sh
+   mkdir -p ~/.config/camilladsp ~/.config/systemd/user
+   cp app/deploy/camilladsp.yml ~/.config/camilladsp/
+   cp app/deploy/camilladsp.service ~/.config/systemd/user/
+   ```
+
+   В `~/.config/camilladsp/camilladsp.yml` сменете `playback.device` според изхода. Списъкът е с `aplay -L`. Примерите са в самия файл: HDMI, I²S DAC, USB звукова карта.
+
+   ```sh
+   systemctl --user daemon-reload
+   systemctl --user enable --now camilladsp
+   ```
+
+4. **PipeWire да праща звука към виртуалната карта:** намерете я в `wpctl status` (обикновено „Loopback Analog Stereo“) и я направете изход по подразбиране с `wpctl set-default НОМЕР`.
+
+На екрана „Звук“ горе вдясно пише дали CamillaDSP е свързан и колко изхода има. Ако пише „CamillaDSP не работи“, вижте `journalctl --user -u camilladsp`.
+
+> Проверено е с тестове и с фалшив CamillaDSP, който проверява конфигурацията по правилата на версия 4. С истинския CamillaDSP още не е пускано.
+
+## 11. Автоматично стартиране
 
 Приложението се пуска като **потребителска услуга**: така има достъп до PipeWire и obexd, които работят в сесията на потребителя.
 

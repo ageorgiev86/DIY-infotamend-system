@@ -1,0 +1,21 @@
+# CamillaDSP for rt3ui, as a user service next to rt3ui.service.
+# The websocket on port 1234 (local only) is what rt3ui talks to.
+#
+# Install (as the normal user):
+#   mkdir -p ~/.config/camilladsp ~/.config/systemd/user
+#   cp app/deploy/camilladsp.yml ~/.config/camilladsp/
+#   cp app/deploy/camilladsp.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now camilladsp
+
+[Unit]
+Description=CamillaDSP sound processing for rt3ui
+After=pipewire.service
+
+[Service]
+ExecStart=%h/camilladsp/camilladsp -p 1234 %h/.config/camilladsp/camilladsp.yml
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

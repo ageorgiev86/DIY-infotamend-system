@@ -62,6 +62,14 @@ ScreenBase {
         anchors.fill: parent
         anchors.margins: 14
 
+        Text {
+            // where the sound goes: CamillaDSP with its outputs, or why not
+            anchors.right: parent.right; anchors.verticalCenter: tabs.verticalCenter
+            text: Dsp.connected ? "CamillaDSP · " + Dsp.outputs + (Dsp.outputs === 1 ? " изход" : " изхода") : Dsp.status
+            color: Dsp.connected ? Theme.sub : Theme.warn
+            font.family: Theme.font; font.pixelSize: 13
+        }
+
         Row {
             id: tabs
             spacing: 6

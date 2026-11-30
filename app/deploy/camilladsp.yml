@@ -1,0 +1,29 @@
+# CamillaDSP start config for rt3ui (CamillaDSP v4).
+# Only the devices matter: rt3ui reads them and sends the processing
+# (equalizer, loudness, balance, fader) itself over the websocket.
+#
+# Sound path:  apps -> PipeWire -> ALSA loopback (hw:Loopback,0)
+#              -> CamillaDSP reads hw:Loopback,1 -> processing -> real output
+#
+# Set the playback device for your hardware (list them with `aplay -L`):
+#   Zero 2 W, sound over HDMI:   hdmi:CARD=vc4hdmi,DEV=0   (format S16_LE)
+#   I2S DAC (e.g. PCM5102A):     hw:CARD=sndrpihifiberry,DEV=0
+#   USB sound card:              hw:CARD=Device,DEV=0
+# For 4 outputs (front and rear) set playback channels to 4; rt3ui then
+# copies the stereo source to all four and uses the fader.
+
+devices:
+  samplerate: 48000
+  chunksize: 1024
+  capture:
+    type: Alsa
+    channels: 2
+    device: "hw:Loopback,1"
+    format: S32_LE
+  playback:
+    type: Alsa
+    channels: 2
+    device: "hdmi:CARD=vc4hdmi,DEV=0"
+    format: S16_LE
+
+pipeline: []

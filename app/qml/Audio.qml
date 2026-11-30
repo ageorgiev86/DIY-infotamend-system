@@ -145,6 +145,26 @@ QtObject {
     property int loudnessLevel: 1                      // 0 low, 1 medium, 2 high
     property int speedVolume: 1                        // 0 off, 1 low, 2 medium, 3 high
 
+    // ---- to CamillaDSP ----
+    function pushSound() {
+        Dsp.setSound({ eq: eq, balance: balance, fader: fader, loudness: loudness, loudnessLevel: loudnessLevel })
+    }
+    function pushVolume() { Dsp.setVolume(volume, muted) }
+    function pushSpeed() { Dsp.setSpeed(Car.vehicle.speed, speedVolume) }
+    onEqChanged: pushSound()
+    onBalanceChanged: pushSound()
+    onFaderChanged: pushSound()
+    onLoudnessChanged: pushSound()
+    onLoudnessLevelChanged: pushSound()
+    onVolumeChanged: pushVolume()
+    onMutedChanged: pushVolume()
+    onSpeedVolumeChanged: pushSpeed()
+    property Connections carSpeed: Connections {
+        target: Car
+        function onVehicleChanged() { audio.pushSpeed() }
+    }
+    Component.onCompleted: { pushSound(); pushVolume(); pushSpeed() }
+
     function setBand(i, db) {
         const copy = eq.slice()
         copy[i] = Math.max(-12, Math.min(12, db))

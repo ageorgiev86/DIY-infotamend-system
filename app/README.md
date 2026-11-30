@@ -15,7 +15,7 @@
 | Сигнали задна скорост и светлини от GPIO пинове, нощен режим от светлините | готово, проверено без истински пинове |
 | Звук: сила, без звук, прозорец | готово |
 | Аудио: FM радио (търсене, ±0,1 MHz, FM1–FM3 по 6 станции, запис със задържане, списък) и музика | готово, с примерни станции и песни |
-| Звук (♫): 10-лентов еквалайзер с профили, баланс и предни-задни колони, loudness, сила според скоростта | готово, още не управлява CamillaDSP |
+| Звук (♫): 10-лентов еквалайзер с профили, баланс и предни-задни колони, loudness, сила според скоростта | готово, управлява CamillaDSP; проверено с фалшив CamillaDSP |
 | Нощен режим и изключен екран (DARK) | готово |
 | Телефон по Bluetooth: обаждания, входящо обаждане над всичко, контакти, история, набиране, сдвояване | готово, проверено с фалшив Bluetooth |
 | Съобщения (SMS): разговори, бърз отговор 1–3, четене на глас, текстът се скрива в движение | готово, проверено с фалшив Bluetooth |
@@ -33,6 +33,10 @@ src/
                  сега симулирано, после от шината през CAN модула
   selftest.*     автоматичен тест: натиска бутони и прави снимки на екрана
   speech.*       четене на глас с espeak-ng
+  audio/
+    dspcontrol.*    звуковата обработка: CamillaDSP през websocket
+  hw/
+    gpioinput.*     сигнали от колата на GPIO пинове
   phone/
     phonebackend.*  телефонът за интерфейса (обаждания, контакти, SMS, музика)
     mockphone.*     примерни данни, за компютъра и тестовете
@@ -42,11 +46,16 @@ src/
   main.cpp
 tests/
   tst_vcard.cpp            тестове за контактите и SMS
+  tst_dsp.cpp              тестове за конфигурацията на CamillaDSP и силата на звука
+  fake_camilladsp.py       фалшив CamillaDSP, проверява конфигурацията по правилата на v4
+  run_dsp_test.sh          екранът „Звук“ срещу него
   fake_bluetooth.py        фалшиви BlueZ, oFono и obexd
   run_bluetooth_test.sh    целият Bluetooth код срещу тях
 deploy/
   rt3ui.service            автоматично стартиране (потребителска услуга)
   rt3ui-ofono.conf         право за oFono
+  camilladsp.yml           начална конфигурация на CamillaDSP (само устройствата)
+  camilladsp.service       CamillaDSP като потребителска услуга
 qml/
   Main.qml       общите бутони, смяна на екраните, слоевете отгоре
   Theme.qml      цветове и размери
@@ -63,8 +72,9 @@ qml/
 
 ```sh
 sudo apt install cmake g++ qt6-base-dev qt6-declarative-dev \
+    qt6-multimedia-dev qt6-websockets-dev \
     qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtqml-workerscript \
-    fonts-inter espeak-ng
+    qml6-module-qtmultimedia gstreamer1.0-plugins-good fonts-inter espeak-ng
 cmake -S app -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j4
 ```
@@ -95,6 +105,8 @@ QT_QPA_PLATFORM=eglfs ./build/rt3ui --fullscreen
 | `--gpio-active-high` | сигналите са „вкл.“ при високо ниво; по подразбиране при ниско, през оптрон |
 | `--camera ИМЕ` | камерата по част от името ѝ; по подразбиране първата |
 | `--camera-mirror` | огледален образ, ако камерата не го прави сама |
+
+`--dsp-url ws://127.0.0.1:1234` е адресът на CamillaDSP, а `--no-dsp` изключва управлението му.
 
 `--phone auto|bluez|mock` избира телефона. По подразбиране (`auto`) е истинският Bluetooth, ако BlueZ работи, иначе примерни данни. Как се настройва Bluetooth на Raspberry Pi е описано в ръководството по-долу.
 
@@ -141,7 +153,7 @@ QT_QPA_PLATFORM=eglfs ./build/rt3ui --fullscreen
 
 ## Тестове
 
-**Единични тестове** (контакти, SMS):
+**Единични тестове** (контакти, SMS, конфигурация на CamillaDSP):
 
 ```sh
 ctest --test-dir build --output-on-failure
@@ -151,6 +163,12 @@ ctest --test-dir build --output-on-failure
 
 ```sh
 sh app/tests/run_bluetooth_test.sh build /tmp/bt-test
+```
+
+**Звукова обработка от край до край:** екранът „Звук“ управлява фалшив CamillaDSP с 4 изхода, после се проверяват конфигурацията, силата и заглушаването. Иска `python3-websockets`:
+
+```sh
+sh app/tests/run_dsp_test.sh build /tmp/dsp-test
 ```
 
 **Автоматичен тест на интерфейса:** пуска приложението без екран, натиска бутони и запазва снимки:
