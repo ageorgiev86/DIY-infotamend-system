@@ -16,8 +16,11 @@ After=pipewire.service wireplumber.service
 [Service]
 Environment=QT_QPA_PLATFORM=eglfs
 Environment=QT_QPA_EGLFS_INTEGRATION=eglfs_kms
+# Options such as GPIO lines and camera go in ~/.config/rt3ui.env, e.g.
+#   RT3UI_OPTIONS=--gpio-reverse 17 --gpio-lights 27 --camera-mirror
+EnvironmentFile=-%h/.config/rt3ui.env
 WorkingDirectory=%h/diy-infotamend-system
-ExecStart=%h/diy-infotamend-system/build/rt3ui --fullscreen
+ExecStart=%h/diy-infotamend-system/build/rt3ui --fullscreen $RT3UI_OPTIONS
 Restart=on-failure
 RestartSec=2
 

@@ -73,6 +73,7 @@ QString simulatorActionFor(int qtKey)
     switch (qtKey) {
     case Qt::Key_R: return QStringLiteral("reverse");
     case Qt::Key_V: return QStringLiteral("driving");
+    case Qt::Key_F: return QStringLiteral("lights");
     case Qt::Key_F1: return QStringLiteral("drv-");
     case Qt::Key_F2: return QStringLiteral("drv+");
     case Qt::Key_F3: return QStringLiteral("pas-");

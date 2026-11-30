@@ -87,14 +87,33 @@ QVariantList CarState::pdcRear() const
     return toList(kScenarios[m_pdcScenario].rear, m_pdcOff);
 }
 
+void CarState::setReverse(bool on)
+{
+    if (on == m_reverse)
+        return;
+    m_reverse = on;
+    emit reverseChanged();
+}
+
+void CarState::setLights(bool on)
+{
+    if (on == m_lights)
+        return;
+    m_lights = on;
+    emit lightsChanged();
+}
+
 void CarState::simulate(const QString &action)
 {
     Climate &c = m_climate;
     QString field;
 
     if (action == QLatin1String("reverse")) {
-        m_reverse = !m_reverse;
-        emit reverseChanged();
+        setReverse(!m_reverse);
+        return;
+    }
+    if (action == QLatin1String("lights")) {
+        setLights(!m_lights);
         return;
     }
     if (action == QLatin1String("driving")) {

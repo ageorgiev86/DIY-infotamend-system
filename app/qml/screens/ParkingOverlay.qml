@@ -57,17 +57,26 @@ ScreenBase {
             color: "#151A21"
             clip: true
 
+            CameraView {
+                id: cameraView
+                anchors.fill: parent
+                active: overlay.visible && !overlay.pdcOnly
+            }
+
+            // distance lines and trajectory over the picture
             Canvas {
                 anchors.fill: parent
                 property bool traj: overlay.trajectory
+                property bool ground: !cameraView.hasPicture
                 onTrajChanged: requestPaint()
+                onGroundChanged: requestPaint()
                 onWidthChanged: requestPaint()
                 onPaint: {
                     const ctx = getContext("2d")
                     ctx.reset()
                     const sx = width / 600, sy = height / 400
                     ctx.scale(sx, sy)
-                    ctx.fillStyle = "#1A2029"; ctx.fillRect(0, 150, 600, 250)
+                    if (ground) { ctx.fillStyle = "#1A2029"; ctx.fillRect(0, 150, 600, 250) }
                     ctx.lineCap = "round"
                     function seg(x1, y1, x2, y2, c, w) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke() }
                     seg(140, 400, 170, 340, "#FF5A5F", 6); seg(460, 400, 430, 340, "#FF5A5F", 6)
@@ -86,9 +95,14 @@ ScreenBase {
             }
 
             Text {
-                anchors.centerIn: parent
-                text: "[ картина от камерата ]"
-                color: "#3A4352"; font.family: Theme.font; font.pixelSize: 16
+                visible: !cameraView.hasPicture
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 70                          // above the distance lines
+                width: parent.width - 60
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: cameraView.problem !== "" ? cameraView.problem : "Камерата се включва…"
+                color: "#6B7688"; font.family: Theme.font; font.pixelSize: 16
             }
 
             Rectangle {

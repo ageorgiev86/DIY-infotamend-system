@@ -16,7 +16,10 @@ Window {
 
     property string current: "home"
     property string previous: "home"
-    property int dark: 0                 // 0 normal, 1 night (dimmed), 2 screen off
+    property int dark: 0                 // DARK key: 0 normal, 1 night (dimmed), 2 screen off
+    // Night: by the DARK key, or by the display setting (Auto follows the car's lights)
+    readonly property int brightnessSetting: settingsScreen.values.brightness
+    readonly property bool night: dark === 1 || brightnessSetting === 2 || (brightnessSetting === 0 && Car.lights)
     property bool cameraManual: false
     property bool frontDismissed: false
 
@@ -250,8 +253,8 @@ Window {
     Rectangle {
         anchors.fill: parent
         color: "black"
-        opacity: win.dark === 1 ? 0.5 : 1
-        visible: win.dark > 0
+        opacity: win.dark === 2 ? 1 : 0.45
+        visible: win.dark === 2 || win.night
         Text {
             visible: win.dark === 2
             anchors.centerIn: parent

@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Qt 6.4 is what Raspberry Pi OS Bookworm ships; keep to APIs available there.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick DBus Test)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Multimedia DBus Test)
 
 qt_standard_project_setup()
 
@@ -28,6 +28,7 @@ qt_add_executable(rt3ui
     src/carstate.cpp
     src/selftest.cpp
     src/speech.cpp
+    src/hw/gpioinput.cpp
     src/rt3.h
 )
 
@@ -60,12 +61,13 @@ qt_add_qml_module(rt3ui
         qml/screens/PhoneScreen.qml
         qml/screens/MessagesScreen.qml
         qml/components/CallOverlay.qml
+        qml/components/CameraView.qml
 )
 
 # The generated QML type registration includes the headers by name.
 target_include_directories(rt3ui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
-target_link_libraries(rt3ui PRIVATE rt3phone Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+target_link_libraries(rt3ui PRIVATE rt3phone Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Multimedia)
 
 # Unit tests: ctest --test-dir <build>
 enable_testing()
