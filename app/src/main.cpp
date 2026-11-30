@@ -29,8 +29,8 @@ int main(int argc, char *argv[])
     parser.addOptions({ fullscreen, noSimulator, selftest });
     parser.process(app);
 
-    // Car state and key input are created here so that the microcontroller
-    // link can feed them later. QML must get these exact instances, so they
+    // Car state and key input are created here so that the keypad link and the
+    // CAN module can feed them later. QML must get these exact instances, so they
     // are registered as singleton instances (Qt 6.4 has no singleton factory).
     CarState car;
     KeyInput keys;

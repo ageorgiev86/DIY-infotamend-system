@@ -5,8 +5,8 @@
 #include <QVariantMap>
 
 // Everything the UI knows about the car: climate, vehicle data, parking
-// sensors, reverse gear. Today the values are simulated; later the keypad /
-// CAN microcontroller will set them from the car bus. The UI only reads this.
+// sensors, reverse gear. Today the values are simulated; later they come from
+// the car bus through the CAN module (SocketCAN). The UI only reads this.
 // QML sees the one instance made in main() as the singleton Car.
 class CarState : public QObject
 {
