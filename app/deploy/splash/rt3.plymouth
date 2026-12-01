@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=rt3
+Description=Logo on a black screen while the car system starts (rt3ui)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/rt3
+ScriptFile=/usr/share/plymouth/themes/rt3/rt3.script

@@ -18,6 +18,7 @@
 #include "speech.h"
 
 #include <QCommandLineParser>
+#include <QFileInfo>
 #include <QProcess>
 #include <QDir>
 #include <QFile>
@@ -94,7 +95,10 @@ int main(int argc, char *argv[])
                                      QStringLiteral("seconds"), QStringLiteral("60"));
     QCommandLineOption shutdownCommand(QStringLiteral("shutdown-command"),
                                        QStringLiteral("Command instead of systemctl poweroff (for tests)."), QStringLiteral("command"));
-    parser.addOptions({ gpioIgnition, poweroff, shutdownDelay, shutdownCommand });
+    QCommandLineOption splash(QStringLiteral("splash"),
+                              QStringLiteral("Logo shown while the system starts and when the ignition comes back on."),
+                              QStringLiteral("image"));
+    parser.addOptions({ gpioIgnition, poweroff, shutdownDelay, shutdownCommand, splash });
     parser.addOptions({ aaOption, aaSsid, aaPassword, aaIp, aaWifi, aaPort });
     parser.addOptions({ fullscreen, noSimulator, selftest, phoneOption, gpioChip, gpioReverse, gpioLights,
                         gpioActiveHigh, cameraOption, cameraMirror, dspUrl, noDsp, keypadPort,
@@ -217,6 +221,8 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("startFullScreen"), parser.isSet(fullscreen));
     engine.rootContext()->setContextProperty(QStringLiteral("cameraName"), parser.value(cameraOption));
     engine.rootContext()->setContextProperty(QStringLiteral("cameraMirror"), parser.isSet(cameraMirror));
+    engine.rootContext()->setContextProperty(QStringLiteral("splashImage"),
+        parser.isSet(splash) ? QUrl::fromLocalFile(QFileInfo(parser.value(splash)).absoluteFilePath()) : QUrl());
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.load(QUrl(QStringLiteral("qrc:/Rt3Ui/qml/Main.qml")));

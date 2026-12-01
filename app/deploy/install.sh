@@ -7,6 +7,7 @@
 #   bash app/deploy/install.sh --hotspot PASS  + the Wi-Fi network for wireless Android Auto
 #                                                (from the next start the Pi is no longer on your home Wi-Fi)
 #   bash app/deploy/install.sh --can 8000000   + CAN module (MCP2515, crystal in Hz) for recording the bus
+#   bash app/deploy/install.sh --splash logo.png + your logo (PNG) on a black screen while it starts
 #   bash app/deploy/install.sh --update        only: git pull, build, restart
 #   bash app/deploy/install.sh --dry-run ...   print the commands without running them
 #
@@ -16,6 +17,7 @@ set -euo pipefail
 AASDK=0
 HOTSPOT_PASS=""
 CAN_OSC=""
+SPLASH=""
 UPDATE=0
 DRY=0
 SSID="C5-AndroidAuto"
@@ -25,9 +27,10 @@ while [ $# -gt 0 ]; do
         --hotspot) HOTSPOT_PASS="${2:-}"; shift ;;
         --ssid) SSID="${2:-}"; shift ;;
         --can) CAN_OSC="${2:-}"; shift ;;
+        --splash) SPLASH="${2:-}"; shift ;;
         --update) UPDATE=1 ;;
         --dry-run) DRY=1 ;;
-        -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
         *) echo "unknown option: $1 (see --help)"; exit 1 ;;
     esac
     shift
@@ -52,6 +55,13 @@ put() {
 }
 
 # ---------------------------------------------------------------- checks
+
+if [ -n "$SPLASH" ]; then
+    [ -f "$SPLASH" ] || { echo "--splash: no file '$SPLASH'"; exit 1; }
+    [ "$(head -c 8 "$SPLASH" | od -An -tx1 | tr -d ' \n')" = 89504e470d0a1a0a ] \
+        || { echo "--splash wants a PNG image (a transparent background looks best)"; exit 1; }
+    SPLASH=$(cd "$(dirname "$SPLASH")" && pwd)/$(basename "$SPLASH")
+fi
 
 if [ "$(id -u)" = 0 ]; then echo "Run as your normal user, not with sudo (the script calls sudo itself)."; exit 1; fi
 if [ ! -f "$REPO/app/CMakeLists.txt" ]; then echo "Run it from the cloned repository (app/CMakeLists.txt not found)."; exit 1; fi
@@ -201,6 +211,55 @@ if [ -n "$CAN_OSC" ]; then
     note "after the restart: python3 app/tools/can_record.py --detect  (docs/can-sniffing.md)"
 fi
 
+# ---------------------------------------------------------------- 6c. logo while starting (optional)
+
+if [ -n "$SPLASH" ]; then
+    say "Logo while the system starts"
+    dpkg -s plymouth > /dev/null 2>&1 || run sudo apt-get install -y plymouth
+    THEME=/usr/share/plymouth/themes/rt3
+    run sudo mkdir -p "$THEME"
+    run sudo cp "$REPO/app/deploy/splash/rt3.plymouth" "$REPO/app/deploy/splash/rt3.script" "$THEME/"
+    run sudo cp "$SPLASH" "$THEME/splash.png"
+    run mkdir -p "$CFG/rt3ui"
+    [ "$SPLASH" = "$CFG/rt3ui/splash.png" ] || run cp "$SPLASH" "$CFG/rt3ui/splash.png"
+    note "making the boot image with the logo (a minute or two)"
+    if command -v plymouth-set-default-theme > /dev/null; then
+        run sudo plymouth-set-default-theme -R rt3
+    else
+        put /etc/plymouth/plymouthd.conf "[Daemon]
+Theme=rt3"
+        run sudo update-initramfs -u
+    fi
+    BOOTCFG=/boot/firmware/config.txt
+    [ -f "$BOOTCFG" ] || BOOTCFG=/boot/config.txt
+    # no rainbow square at power-on
+    grep -q '^disable_splash=1' "$BOOTCFG" 2>/dev/null \
+        || run sudo sh -c "printf '\n# rt3ui: no rainbow square at power-on\ndisable_splash=1\n' >> $BOOTCFG"
+    # kernel: show the logo, no text, no Raspberry Pi logos, no cursor
+    CMDLINE=/boot/firmware/cmdline.txt
+    [ -f "$CMDLINE" ] || CMDLINE=/boot/cmdline.txt
+    if [ -f "$CMDLINE" ]; then
+        LINE=$(head -1 "$CMDLINE")
+        NEW=$LINE
+        for w in quiet splash plymouth.ignore-serial-consoles logo.nologo vt.global_cursor_default=0 loglevel=3; do
+            [[ " $NEW " == *" $w "* ]] || NEW="$NEW $w"
+        done
+        if [ "$NEW" != "$LINE" ]; then
+            run sudo cp "$CMDLINE" "$CMDLINE.before-rt3ui"
+            put "$CMDLINE" "$NEW"
+        else
+            note "unchanged: $CMDLINE"
+        fi
+    else
+        note "no cmdline.txt found: add 'quiet splash logo.nologo' to the kernel command line by hand"
+    fi
+    # keep the logo on the screen until the app draws, instead of a moment of black
+    put /etc/systemd/system/plymouth-quit.service.d/rt3ui.conf "[Service]
+ExecStart=
+ExecStart=-/usr/bin/plymouth quit --retain-splash"
+    run sudo systemctl daemon-reload
+fi
+
 # ---------------------------------------------------------------- 7. build
 
 build_app
@@ -224,6 +283,10 @@ RT3UI_OPTIONS=--gpio-reverse 17 --gpio-lights 27
 #   --camera-mirror"
 else
     note "kept your $ENV"
+fi
+if [ -n "$SPLASH" ] && [ $DRY = 0 ] && ! grep -q -- '--splash' "$ENV"; then
+    sed -i "s|^RT3UI_OPTIONS=\(.*\)|RT3UI_OPTIONS=\1 --splash $CFG/rt3ui/splash.png|" "$ENV"
+    note "added --splash to $ENV"
 fi
 SERVICE=$(sed "s#%h/diy-infotamend-system#$REPO#g" "$REPO/app/deploy/rt3ui.service")
 put "$CFG/systemd/user/rt3ui.service" "$SERVICE"

@@ -352,5 +352,38 @@ Window {
         }
     }
     Timer { id: standbyInfoTimer; interval: 8000; onTriggered: win.standbyInfo = false }
-    Connections { target: Power; function onChanged() { if (Power.state === "on") win.standbyInfo = false } }
+    Connections {
+        target: Power
+        function onChanged() {
+            if (Power.state === "on") {
+                win.standbyInfo = false
+                splash.show()           // the ignition is back: the logo for a moment, as at start
+            }
+        }
+    }
+
+    // Logo (--splash): at start it takes over from the boot logo at the same size and place,
+    // so the change from boot to the app is not seen; then it fades out.
+    Rectangle {
+        id: splash
+        objectName: "splash"
+        anchors.fill: parent
+        color: "black"
+        visible: opacity > 0
+        opacity: splashImage.toString() !== "" ? 1 : 0
+        function show() {
+            if (splashImage.toString() === "") return
+            fade.stop(); opacity = 1; splashTimer.restart()
+        }
+        Image {
+            source: splashImage
+            anchors.centerIn: parent
+            width: parent.width * 0.5; height: parent.height * 0.4     // as in the boot theme (rt3.script)
+            fillMode: Image.PreserveAspectFit
+            sourceSize.width: width; sourceSize.height: height
+            asynchronous: false
+        }
+        Timer { id: splashTimer; interval: 1800; running: splashImage.toString() !== ""; onTriggered: fade.start() }
+        NumberAnimation { id: fade; target: splash; property: "opacity"; to: 0; duration: 600 }
+    }
 }
