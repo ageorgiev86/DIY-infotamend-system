@@ -1,8 +1,9 @@
-// Runs the real ATmega328P build of keypad.ino (an .elf from avr-gcc) in the
+// Runs the real AVR build of keypad.ino (an .elf from build_avr.sh) in the
 // simavr simulator and checks what it sends on its UART: HELLO at power-up,
 // HELLO again on a PING from the Pi, a matrix key press and release, and the
 // centre knob turned one detent each way.
-// Build: g++ test_avr.cpp -I.. -lsimavr -lelf ; run: ./a.out keypad.elf
+// Build: g++ test_avr.cpp -I.. -lsimavr -lelf
+// Run:   ./a.out keypad.elf atmega32u4|atmega328p
 
 #include "keypad_protocol.h"
 
@@ -15,12 +16,34 @@ extern "C" {
 
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <vector>
 
 static avr_t *avr;
 static std::vector<uint8_t> uartOut;
 static avr_irq_t *colIrq = nullptr;   // the column pin of the "pressed" key
-static int pressedRowPin = -1;         // PORTD pin of its row, -1 = no key down
+static int pressedRow = -1;            // its row (index into the row pins), -1 = no key down
+
+// Where the sketch's pins are on each chip (port letter, bit).
+struct Pin { char port; int bit; };
+struct Board {
+    const char *mcu;
+    uint32_t hz;
+    char uart;
+    Pin rows[6];
+    Pin telColumn;           // KEYMAP row 1, column 1 = TEL
+    Pin centerA, centerB;    // the knob between the arrows
+};
+static const Board boards[] = {
+    // Pro Micro 3.3 V: D2 D3 D4 D5 D6 D7 = PD1 PD0 PD4 PC6 PD7 PE6, D9 = PB5, A0/A1 = PF7/PF6, Serial1
+    { "atmega32u4", 8000000, '1', { { 'D', 1 }, { 'D', 0 }, { 'D', 4 }, { 'C', 6 }, { 'D', 7 }, { 'E', 6 } },
+      { 'B', 5 }, { 'F', 7 }, { 'F', 6 } },
+    // Uno: D2..D7 = PD2..PD7, D9 = PB1, A2/A3 = PC2/PC3, Serial
+    { "atmega328p", 16000000, '0', { { 'D', 2 }, { 'D', 3 }, { 'D', 4 }, { 'D', 5 }, { 'D', 6 }, { 'D', 7 } },
+      { 'B', 1 }, { 'C', 2 }, { 'C', 3 } },
+};
+
+static avr_irq_t *pinIrq(Pin p) { return avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(p.port), p.bit); }
 
 static void onUart(avr_irq_t *, uint32_t value, void *) { uartOut.push_back(uint8_t(value)); }
 
@@ -28,8 +51,8 @@ static void onUart(avr_irq_t *, uint32_t value, void *) { uartOut.push_back(uint
 // the column reads low too.
 static void onRow(avr_irq_t *irq, uint32_t value, void *param)
 {
-    const int pin = int(reinterpret_cast<intptr_t>(param));
-    if (pin == pressedRowPin && colIrq)
+    const int row = int(reinterpret_cast<intptr_t>(param));
+    if (row == pressedRow && colIrq)
         avr_raise_irq(colIrq, value ? 1 : 0);
     (void)irq;
 }
@@ -67,8 +90,16 @@ static std::vector<std::vector<uint8_t>> frames(uint8_t type)
 
 int main(int argc, char **argv)
 {
-    if (argc < 2) {
-        std::printf("usage: %s keypad.elf\n", argv[0]);
+    if (argc < 3) {
+        std::printf("usage: %s keypad.elf atmega32u4|atmega328p\n", argv[0]);
+        return 2;
+    }
+    const Board *board = nullptr;
+    for (const Board &b : boards)
+        if (std::string(b.mcu) == argv[2])
+            board = &b;
+    if (!board) {
+        std::printf("unknown MCU %s\n", argv[2]);
         return 2;
     }
     elf_firmware_t fw = {};
@@ -76,27 +107,24 @@ int main(int argc, char **argv)
         std::printf("cannot read %s\n", argv[1]);
         return 2;
     }
-    avr = avr_make_mcu_by_name("atmega328p");
+    avr = avr_make_mcu_by_name(board->mcu);
     avr_init(avr);
-    avr->frequency = 16000000;
+    avr->frequency = board->hz;
     avr_load_firmware(avr, &fw);
     avr->log = 0;
 
     // the UART: collect what it sends, and do not echo it to stdout
     uint32_t flags = 0;
-    avr_ioctl(avr, AVR_IOCTL_UART_GET_FLAGS('0'), &flags);
+    avr_ioctl(avr, AVR_IOCTL_UART_GET_FLAGS(board->uart), &flags);
     flags &= ~AVR_UART_FLAG_STDIO;
-    avr_ioctl(avr, AVR_IOCTL_UART_SET_FLAGS('0'), &flags);
-    avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ('0'), UART_IRQ_OUTPUT), onUart, nullptr);
-    avr_irq_t *uartIn = avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ('0'), UART_IRQ_INPUT);
+    avr_ioctl(avr, AVR_IOCTL_UART_SET_FLAGS(board->uart), &flags);
+    avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ(board->uart), UART_IRQ_OUTPUT), onUart, nullptr);
+    avr_irq_t *uartIn = avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ(board->uart), UART_IRQ_INPUT);
 
-    // rows D2..D7 = PORTD 2..7
-    for (int pin = 2; pin <= 7; ++pin)
-        avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ('D'), pin), onRow,
-                                reinterpret_cast<void *>(intptr_t(pin)));
-    // centre knob A2/A3 = PORTC 2/3
-    avr_irq_t *encA = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ('C'), 2);
-    avr_irq_t *encB = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ('C'), 3);
+    for (int r = 0; r < 6; ++r)
+        avr_irq_register_notify(pinIrq(board->rows[r]), onRow, reinterpret_cast<void *>(intptr_t(r)));
+    avr_irq_t *encA = pinIrq(board->centerA);
+    avr_irq_t *encB = pinIrq(board->centerB);
     avr_raise_irq(encA, 1);
     avr_raise_irq(encB, 1);
 
@@ -116,11 +144,11 @@ int main(int argc, char **argv)
     runMs(50);
     check(frames(kp::HELLO).size() == 2, "HELLO again after PING");
 
-    // 3. TEL: KEYMAP row 1, column 1 -> row pin D3, column pin D9 (PORTB 1)
-    colIrq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ('B'), 1);
-    pressedRowPin = 3;
+    // 3. TEL: KEYMAP row 1, column 1 (rows D2.., columns D8..: D3 and D9)
+    colIrq = pinIrq(board->telColumn);
+    pressedRow = 1;
     runMs(80);
-    pressedRowPin = -1;
+    pressedRow = -1;
     avr_raise_irq(colIrq, 1);
     runMs(80);
     const auto keys = frames(kp::KEY);
@@ -155,6 +183,6 @@ int main(int argc, char **argv)
     }
     check(positive == 1 && negative == -1 && total == 0, "knob: one detent each way");
 
-    std::printf("%s (%zu bytes sent by the firmware)\n", failures ? "FAILED" : "all ok", uartOut.size());
+    std::printf("%s: %s (%zu bytes sent by the firmware)\n", board->mcu, failures ? "FAILED" : "all ok", uartOut.size());
     return failures ? 1 : 0;
 }

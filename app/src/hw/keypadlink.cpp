@@ -54,7 +54,7 @@ KeypadLink::KeypadLink(const QString &port, KeyInput *keys, QObject *parent)
     : QObject(parent), m_keys(keys)
 {
     m_port.setPortName(port);
-    m_port.setBaudRate(115200);
+    m_port.setBaudRate(38400);          // see firmware/keypad/keypad.ino
     m_port.setDataBits(QSerialPort::Data8);
     m_port.setParity(QSerialPort::NoParity);
     m_port.setStopBits(QSerialPort::OneStop);

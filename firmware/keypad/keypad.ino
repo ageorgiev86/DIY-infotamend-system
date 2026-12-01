@@ -1,11 +1,10 @@
 // RT3 keypad firmware: reads the buttons and the two rotary encoders of the
 // RT3 front panel and sends them to the Raspberry Pi over UART.
 //
-// Board: an ATmega328P with the Arduino Uno bootloader (5 V, 16 MHz), or any
-// 3.3 V Arduino-compatible board such as an STM32 "Black Pill" with STM32duino.
-// The wiring below is picked by the board the sketch is compiled for.
-// ATmega328P at 5 V: its TX goes to the Pi's RX through a divider
-// (TX -- 10 kOhm -- Pi RX -- 20 kOhm -- GND), the Pi's 3.3 V TX goes straight to RX.
+// Board: an ATmega32U4 at 3.3 V / 8 MHz (e.g. Pro Micro 3.3 V) - the chosen
+// one, wired straight to the Pi - or an ATmega328P at 5 V (Uno bootloader; its
+// TX needs a divider to the Pi: TX -- 10 kOhm -- Pi RX -- 20 kOhm -- GND), or an
+// STM32 "Black Pill". The wiring below is picked by the board compiled for.
 //
 // Only the WIRING section below depends on the front panel; fill it in once
 // the panel's board is traced. Everything else is generic.
@@ -17,47 +16,58 @@
 
 // ============================================================ WIRING
 // Example values. Change them to the real panel.
+// Buttons in a matrix, the two knobs on pins of their own.
 
-// UART to the Raspberry Pi (Pi GPIO 15 RXD <- TX here, Pi GPIO 14 TXD -> RX here)
-const unsigned long PI_BAUD = 115200;
+// UART to the Raspberry Pi (Pi GPIO 15 RXD <- TX here, Pi GPIO 14 TXD -> RX here).
+// 38400 baud: exact enough on every chip here, also an ATmega at 8 MHz.
+const unsigned long PI_BAUD = 38400;
 
 // Button matrix: rows are driven low one by one, columns read with pull-ups.
 // A button between row r and column c is KEYMAP[r][c]; kp::K_NONE = no button.
-#if defined(__AVR_ATmega328P__)
-// ATmega328P (Arduino Uno numbering): all 18 free pins are used, D0/D1 are the UART.
+// 6 x 7 = 42 places for the 39 buttons of the RT3 panel.
+#if defined(__AVR_ATmega32U4__)
+// ATmega32U4 at 3.3 V / 8 MHz, e.g. a Pro Micro 3.3 V (Leonardo numbering).
+// UART on D0/D1 (Serial1), straight to the Pi: both are 3.3 V. All 17 free
+// pins of a Pro Micro are used; D17 is its RX LED pin, fine as a column.
+#define PI_SERIAL Serial1
+const uint8_t ROW_PINS[] = { 2, 3, 4, 5, 6, 7 };
+const uint8_t COL_PINS[] = { 8, 9, 10, 14, 15, 16, 17 };
+const uint8_t ENC_PINS[2][2] = {
+    { A0, A1 },      // kp::ENC_CENTER: knob between the arrows
+    { A2, A3 },      // kp::ENC_VOLUME: VOL knob
+};
+#elif defined(__AVR_ATmega328P__)
+// ATmega328P at 5 V / 16 MHz (Arduino Uno numbering), UART on D0/D1; its TX
+// needs a divider to the Pi (5 V -> 3.3 V). A1 stays free.
 #define PI_SERIAL Serial
 const uint8_t ROW_PINS[] = { 2, 3, 4, 5, 6, 7 };
-const uint8_t COL_PINS[] = { 8, 9, 10, 11, 12, 13, A0, A1 };
+const uint8_t COL_PINS[] = { 8, 9, 10, 11, 12, 13, A0 };
+const uint8_t ENC_PINS[2][2] = {
+    { A2, A3 },
+    { A4, A5 },
+};
 #else
-// STM32 Black Pill
+// STM32 Black Pill (3.3 V)
 #define PI_SERIAL Serial1
 const uint8_t ROW_PINS[] = { PB12, PB13, PB14, PB15, PA8, PA9 };
-const uint8_t COL_PINS[] = { PB3, PB4, PB5, PB6, PB7, PB8, PB9, PB10 };
+const uint8_t COL_PINS[] = { PB3, PB4, PB5, PB6, PB7, PB8, PB9 };
+const uint8_t ENC_PINS[2][2] = {
+    { PA0, PA1 },
+    { PA2, PA3 },
+};
 #endif
+// If a knob turns the wrong way, swap its A and B.
 const uint8_t ROWS = sizeof(ROW_PINS);
 const uint8_t COLS = sizeof(COL_PINS);
 
 const uint8_t KEYMAP[ROWS][COLS] = {
-    { kp::K_SOURCE, kp::K_EQ,    kp::K_PREV,  kp::K_LIST,  kp::K_NEXT,  kp::K_BAND, kp::K_TA,    kp::K_EJECT },
-    { kp::K_AUDIO,  kp::K_TEL,   kp::K_TRIP,  kp::K_NAV,   kp::K_CLIM,  kp::K_DARK, kp::K_SOS,   kp::K_NONE },
-    { kp::K_ESC,    kp::K_MENU,  kp::K_C,     kp::K_GREEN, kp::K_MSGS,  kp::K_RED,  kp::K_NONE,  kp::K_NONE },
-    { kp::K_UP,     kp::K_DOWN,  kp::K_LEFT,  kp::K_RIGHT, kp::K_OK,    kp::K_VOLPRESS, kp::K_NONE, kp::K_NONE },
-    { kp::K_1,      kp::K_2,     kp::K_3,     kp::K_4,     kp::K_5,     kp::K_6,    kp::K_NONE,  kp::K_NONE },
-    { kp::K_7,      kp::K_8,     kp::K_9,     kp::K_STAR,  kp::K_0,     kp::K_HASH, kp::K_NONE,  kp::K_NONE },
+    { kp::K_SOURCE, kp::K_EQ,    kp::K_PREV,  kp::K_LIST,  kp::K_NEXT,  kp::K_BAND,     kp::K_TA },
+    { kp::K_AUDIO,  kp::K_TEL,   kp::K_TRIP,  kp::K_NAV,   kp::K_CLIM,  kp::K_DARK,     kp::K_EJECT },
+    { kp::K_ESC,    kp::K_MENU,  kp::K_C,     kp::K_GREEN, kp::K_MSGS,  kp::K_RED,      kp::K_SOS },
+    { kp::K_UP,     kp::K_DOWN,  kp::K_LEFT,  kp::K_RIGHT, kp::K_OK,    kp::K_VOLPRESS, kp::K_NONE },
+    { kp::K_1,      kp::K_2,     kp::K_3,     kp::K_4,     kp::K_5,     kp::K_6,        kp::K_NONE },
+    { kp::K_7,      kp::K_8,     kp::K_9,     kp::K_STAR,  kp::K_0,     kp::K_HASH,     kp::K_NONE },
 };
-
-// Rotary encoders, A and B pins (with pull-ups). If one turns the wrong way, swap A and B.
-#if defined(__AVR_ATmega328P__)
-const uint8_t ENC_PINS[2][2] = {
-    { A2, A3 },      // kp::ENC_CENTER: knob between the arrows
-    { A4, A5 },      // kp::ENC_VOLUME: VOL knob
-};
-#else
-const uint8_t ENC_PINS[2][2] = {
-    { PA0, PA1 },    // kp::ENC_CENTER: knob between the arrows
-    { PA2, PA3 },    // kp::ENC_VOLUME: VOL knob
-};
-#endif
 // ============================================================ end of WIRING
 
 kp::Debouncer<ROWS * COLS> debouncer;
