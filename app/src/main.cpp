@@ -90,8 +90,8 @@ int main(int argc, char *argv[])
     QCommandLineOption poweroff(QStringLiteral("poweroff"),
                                 QStringLiteral("Shut the system down when the ignition stays off (systemctl poweroff)."));
     QCommandLineOption shutdownDelay(QStringLiteral("shutdown-delay"),
-                                     QStringLiteral("Seconds to stay up with the ignition off."), QStringLiteral("seconds"),
-                                     QStringLiteral("600"));
+                                     QStringLiteral("Seconds to stay up with the ignition off (the car's electronics sleep after about a minute)."),
+                                     QStringLiteral("seconds"), QStringLiteral("60"));
     QCommandLineOption shutdownCommand(QStringLiteral("shutdown-command"),
                                        QStringLiteral("Command instead of systemctl poweroff (for tests)."), QStringLiteral("command"));
     parser.addOptions({ gpioIgnition, poweroff, shutdownDelay, shutdownCommand });

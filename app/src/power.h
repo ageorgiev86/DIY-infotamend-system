@@ -8,7 +8,8 @@ class CarState;
 
 // What happens with the ignition (ACC), like the original RT3:
 //  - ignition off: the screen goes dark and the sound stops, but the system
-//    stays up for a while (10 minutes by default), so starting the engine
+//    stays up for a minute by default, like the car's own electronics, so
+//    starting the engine
 //    again brings everything back at once;
 //  - still off after that: the system shuts down cleanly. The power board
 //    cuts the supply only after that (gpio-poweroff, or the CAN transceiver

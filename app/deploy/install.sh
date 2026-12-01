@@ -198,7 +198,7 @@ RT3UI_OPTIONS=--gpio-reverse 17 --gpio-lights 27
 # 7\" Full HD panel: uncomment. 1024x600: 1.25, 1280x720: 1.5, 1920x1200: 2.4
 #QT_SCALE_FACTOR=2.25
 # Ignition (ACC) wire through an optocoupler on GPIO 22: dark and silent when off,
-# shutdown after 10 minutes. On the bench use a switch, not a push button
+# shutdown after a minute, as the car's electronics. On the bench use a switch, not a push button
 # (open = ignition off). Add when wired:  --gpio-ignition 22 --poweroff
 # Add when connected:  --keypad /dev/serial0
 #   --radio tef6686 --radio-patch $CFG/rt3ui/tef-patch.bin --radio-lut $CFG/rt3ui/tef-lut.bin
