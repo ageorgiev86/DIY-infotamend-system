@@ -93,13 +93,14 @@ class AndroidAuto : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool enabled READ enabled CONSTANT)
-    Q_PROPERTY(QString state READ state NOTIFY changed)      // off, waiting, handshake, joining, connected, projecting, error
+    Q_PROPERTY(QString state READ state NOTIFY changed)      // off, waiting, handshake, joining, connected, projecting, paused, error
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(QString phone READ phone NOTIFY changed)
     Q_PROPERTY(QString ssid READ ssid CONSTANT)
     Q_PROPERTY(bool projection READ projection CONSTANT)    // aasdk built in
     Q_PROPERTY(QObject *videoSink READ videoSink WRITE setVideoSink NOTIFY videoSinkChanged)
     Q_PROPERTY(bool night READ night WRITE setNight NOTIFY nightChanged)
+    Q_PROPERTY(bool mediaOff READ mediaOff WRITE setMediaOff NOTIFY mediaOffChanged)
 
 public:
     struct Config {
@@ -124,6 +125,8 @@ public:
     void setVideoSink(QObject *sink);
     bool night() const { return m_night; }
     void setNight(bool night);
+    bool mediaOff() const { return m_mediaOff; }
+    void setMediaOff(bool off);
 
     // RT3 keys while the phone's screen is shown; false = not used here
     Q_INVOKABLE bool handleKey(int key, bool isLong);
@@ -132,6 +135,7 @@ signals:
     void changed();
     void videoSinkChanged();
     void nightChanged();
+    void mediaOffChanged();
 
 private:
     void registerProfile();
@@ -153,4 +157,5 @@ private:
     Projection *m_projection = nullptr;
     QPointer<QObject> m_videoSink;
     bool m_night = false;
+    bool m_mediaOff = false;
 };

@@ -237,6 +237,9 @@ def session(stop_event):
                     pass
                 elif ch == 0 and mid == 16:
                     log("bye response")
+                elif ch == 0 and mid == 15:
+                    log("bye request from head unit, reason", decode(payload).get(1, [0])[0])
+                    p.send(0, 16, b"", control=True)
                 elif control and mid == 8:
                     log("channel open", ch, "status", decode(payload).get(1, [0])[0])
                 elif ch == channels.get("video") and mid == 32771:

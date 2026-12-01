@@ -33,6 +33,7 @@ Window {
     readonly property string aaState: AndroidAuto.state
     readonly property string aaPhone: AndroidAuto.phone
     readonly property string powerState: Power.state
+    readonly property bool mediaOff: Audio.mediaOff
     property bool standbyInfo: false     // a key pressed with the ignition off: show the countdown
 
     readonly property bool frontObstacle: !Car.pdcOff && Car.pdcFront.some(d => d >= 0)
@@ -90,7 +91,12 @@ Window {
             showPopup("Сила на звука", String(Audio.volume), Audio.volume / 30)
             return
         case Rt3.VolPress:
-            if (parkingShown) {
+            if (isLong) {                             // hold: media off / on
+                Audio.setMediaOff(!Audio.mediaOff)
+                // media off: the system stays as the car's monitor
+                if (Audio.mediaOff && !parkingShown) go("vehicle")
+                showPopup("Медия", Audio.mediaOff ? "изключена · остава наблюдението на колата" : "включена")
+            } else if (parkingShown) {
                 parking.beepMuted = !parking.beepMuted
                 showPopup("Парктроник", parking.beepMuted ? "сигналът е спрян" : "сигналът е пуснат")
             } else {
@@ -121,6 +127,15 @@ Window {
 
         switch (key) {
         case Rt3.Menu: go("home"); return
+        case Rt3.Nav: case Rt3.Audio: case Rt3.Band: case Rt3.Source: case Rt3.Prev: case Rt3.Next:
+            if (Audio.mediaOff) {                     // media is off: say how to bring it back
+                showPopup("Медията е изключена", "задръжте копчето VOL, за да я включите")
+                return
+            }
+            break
+        }
+
+        switch (key) {
         case Rt3.Nav: go("nav"); return
         case Rt3.Audio: go("audio"); return
         case Rt3.Band:
@@ -164,6 +179,8 @@ Window {
             return
         }
 
+        // NAV and AUDIO screens are covered while the media is off; ESC/MENU still leave them
+        if (mediaCover.visible && key !== Rt3.Esc) return
         const screen = screenById(current)
         if (screen.handleKey(key, isLong)) return
         if (key === Rt3.Esc && current !== "home") go("home")
@@ -214,6 +231,7 @@ Window {
         width: parent.width
         title: win.active ? win.active.title : ""
         muted: Audio.muted
+        mediaOff: Audio.mediaOff
     }
 
     Item {
@@ -256,6 +274,35 @@ Window {
         width: parent.width
         anchors.bottom: parent.bottom
         hints: win.active ? win.active.hints : []
+    }
+
+    // the media screens while the media is off
+    Rectangle {
+        id: mediaCover
+        objectName: "mediaCover"
+        visible: Audio.mediaOff && (win.current === "nav" || win.current === "audio") && !win.parkingShown
+        x: 0; y: Theme.barHeight
+        width: parent.width; height: parent.height - Theme.barHeight - Theme.hintHeight
+        color: Theme.bg
+        Column {
+            anchors.centerIn: parent
+            spacing: 10
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "Медията е изключена"
+                color: Theme.fg; font.family: Theme.font; font.pixelSize: 26; font.bold: true
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "Радиото, музиката и Android Auto са спрени. Остават функциите на колата и обажданията."
+                color: Theme.sub; font.family: Theme.font; font.pixelSize: 15
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "Задръжте копчето VOL, за да я включите"
+                color: Theme.accent; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold
+            }
+        }
     }
 
     PopupLayer {

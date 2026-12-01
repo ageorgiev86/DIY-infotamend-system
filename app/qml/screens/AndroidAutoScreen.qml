@@ -66,6 +66,7 @@ ScreenBase {
                                  handshake: (AndroidAuto.phone || "Телефонът") + " отваря Android Auto",
                                  joining: (AndroidAuto.phone || "Телефонът") + " влиза в Wi-Fi мрежата",
                                  connected: (AndroidAuto.phone || "Телефонът") + " е свързан по Wi-Fi",
+                                 paused: "Android Auto е спрян",
                                  error: "Връзката не стана" })[screen.state] || ""
                         color: Theme.fg; font.family: Theme.font; font.pixelSize: 24; font.bold: true
                     }

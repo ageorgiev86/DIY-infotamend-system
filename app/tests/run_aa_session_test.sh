@@ -32,6 +32,8 @@ timeout 90 "$BUILD/rt3ui" --phone mock --no-dsp --android-auto --aa-password tes
 wait:600,Nav,touch:$OUT/start,wait:4000,check:aaState=projecting,shot:$OUT/aa-projecting.png,\
 RotR,RotR,RotL,Down,Ok,hold:Ok,Esc,wait:500,\
 sim:lights,wait:500,\
+hold:VolPress,wait:800,check:aaState=paused,check:current=vehicle,shot:$OUT/aa-media-off.png,\
+hold:VolPress,wait:300,check:aaState=waiting,\
 touch:$OUT/bye,wait:2500,check:aaState=waiting,shot:$OUT/aa-ended.png"
 
 echo "--- fake phone log"
@@ -55,4 +57,6 @@ grep -q "^key 23 down" "$LOG" || fail "OK"
 grep -q "^key 84 down" "$LOG" || fail "hold OK = assistant"
 grep -q "^key 4 down" "$LOG" || fail "ESC = back"
 grep -Eq "acks video [1-9]" "$LOG" || fail "video acks"
+grep -q "bye request from head unit, reason 1" "$LOG" || fail "media off (VOL held): no bye-bye to the phone"
+grep -q "reader stopped" "$LOG" || fail "media off (VOL held) did not close the connection"
 echo "android auto session test: ok"

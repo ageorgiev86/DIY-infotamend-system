@@ -17,7 +17,7 @@ ScreenBase {
     readonly property int unread: Phone.conversations.filter(c => c.unread).length
 
     readonly property var tiles: [
-        { id: "nav", t: "Навигация", k: "NAV", s: ({ off: "Android Auto", waiting: "Android Auto · очаква телефона", handshake: "Android Auto · свързва се", joining: "Android Auto · свързва се", connected: "Android Auto · " + (AndroidAuto.phone || "телефон"), error: "Android Auto · няма връзка" })[AndroidAuto.state],
+        { id: "nav", t: "Навигация", k: "NAV", s: ({ off: "Android Auto", waiting: "Android Auto · очаква телефона", handshake: "Android Auto · свързва се", joining: "Android Auto · свързва се", connected: "Android Auto · " + (AndroidAuto.phone || "телефон"), paused: "Android Auto · спрян", error: "Android Auto · няма връзка" })[AndroidAuto.state],
           icon: "M3 11 22 2l-9 19-2-8z" },
         { id: "audio", t: "Аудио", k: "AUDIO", s: Audio.nowPlaying() + ((Audio.isRadio ? Audio.playing : Audio.musicPlaying) ? "" : " · пауза"),
           icon: "M9 18V5l12-2v13M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M15 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" },

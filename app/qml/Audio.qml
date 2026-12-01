@@ -32,7 +32,28 @@ QtObject {
     property int band: 0
     readonly property real freq: Radio.freq
     // the tuner's audio is on only while the radio is the source and not paused
-    readonly property bool radioAudio: isRadio && playing
+    readonly property bool radioAudio: isRadio && playing && !mediaOff
+
+    // ---- media off (hold the VOL knob) ----
+    // Radio, music and Android Auto stop; calls, parking sensors, climate and
+    // the car's screens stay. Holding again brings back what was playing.
+    property bool mediaOff: false
+    property bool wasPlaying: false
+    property bool phoneWasPlaying: false
+    function setMediaOff(off) {
+        if (off === mediaOff) return
+        if (off) {
+            wasPlaying = playing
+            phoneWasPlaying = btReady && Phone.media.playing
+            playing = false
+            if (phoneWasPlaying) Phone.mediaPause()
+        } else {
+            playing = wasPlaying
+            if (phoneWasPlaying) Phone.mediaPlay()
+        }
+        mediaOff = off
+        AndroidAuto.mediaOff = off
+    }
     onRadioAudioChanged: Radio.audioOn = radioAudio
     property var presets: [
         [96.2, 88.0, 94.9, 99.0, 101.6, 103.8],

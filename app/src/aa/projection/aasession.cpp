@@ -37,6 +37,7 @@
 #include <boost/endian/conversion.hpp>
 
 #include <atomic>
+#include <future>
 #include <chrono>
 #include <iostream>
 #include <mutex>
@@ -603,16 +604,36 @@ public:
         });
     }
 
-    void stop()
+    // Ends the session from our side: says bye-bye to the phone, then closes
+    // the connection. The future is ready once the connection is closed.
+    std::shared_future<void> stop()
     {
-        m_stopping = true;
-        m_strand.dispatch([self = shared_from_this()] {
+        auto done = std::make_shared<std::promise<void>>();
+        std::shared_future<void> result = done->get_future().share();
+        if (m_stopping.exchange(true)) {
+            done->set_value();
+            return result;
+        }
+        m_strand.dispatch([self = shared_from_this(), done] {
             boost::system::error_code ec;
             self->m_pingTimer.cancel(ec);
-            self->m_messenger->stop();
-            self->m_transport->stop();
-            self->m_cryptor->deinit();
+            auto close = [self, done] {
+                self->m_messenger->stop();
+                self->m_transport->stop();
+                self->m_cryptor->deinit();
+                done->set_value();
+            };
+            if (self->m_ended) {          // the phone is already gone
+                close();
+                return;
+            }
+            ctl::ByeByeRequest bye;
+            bye.set_reason(ctl::ByeByeReason::USER_SELECTION);
+            auto p = SendPromise::defer(self->m_strand);
+            p->then(close, [close](const aasdk::error::Error &) { close(); });
+            self->m_control->sendShutdownRequest(bye, std::move(p));
         });
+        return result;
     }
 
     // ---- start-up
@@ -808,11 +829,16 @@ AaSession::AaSession(boost::asio::io_service &io, int socketFd, AaBackend &backe
 
 AaSession::~AaSession()
 {
-    m_session->stop();
+    stop();
 }
 
 void AaSession::start() { m_session->start(); }
-void AaSession::stop() { m_session->stop(); }
+// Waits (at most 1.5 s) until the bye-bye is sent and the connection closed,
+// so the phone knows at once; called from the Qt thread, never from aasdk's.
+void AaSession::stop()
+{
+    m_session->stop().wait_for(std::chrono::milliseconds(1500));
+}
 void AaSession::key(uint32_t code, bool down) { m_session->key(code, down); }
 void AaSession::rotate(int delta) { m_session->rotate(delta); }
 void AaSession::microphoneData(std::vector<uint8_t> pcm) { m_session->microphoneData(std::move(pcm)); }

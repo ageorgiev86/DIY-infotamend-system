@@ -176,7 +176,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 <div class="pad" id="pad">
 <div class="prow">
 <button type="button" class="k round" data-k="vol-" style="width:36px;height:36px" aria-label="Намали звука">−</button>
-<div class="cap"><button type="button" class="k round" id="volKnob" data-k="volpress" data-enc="vol" aria-label="Копче за звука: въртене сила на звука, натискане без звук" style="position:relative;width:68px;height:68px;border:4px solid #262A31">VOL<span class="ring" aria-hidden="true"></span><span class="notch" aria-hidden="true"><i></i></span></button><span class="fn">Върти: звук · натисни: без звук</span></div>
+<div class="cap"><button type="button" class="k round" id="volKnob" data-k="volpress" data-enc="vol" aria-label="Копче за звука: въртене сила на звука, натискане без звук" style="position:relative;width:68px;height:68px;border:4px solid #262A31">VOL<span class="ring" aria-hidden="true"></span><span class="notch" aria-hidden="true"><i></i></span></button><span class="fn">Върти: звук · натисни: без звук · задръж: медия</span></div>
 <button type="button" class="k round" data-k="vol+" style="width:36px;height:36px;margin-right:12px" aria-label="Увеличи звука">+</button>
 <button type="button" class="k" data-k="source" style="width:110px;height:58px">SOURCE<span class="fn">Източник</span></button>
 <button type="button" class="k" data-k="eq" style="width:110px;height:58px">♫<span class="fn">Звук и еквалайзер</span></button>
@@ -251,6 +251,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
 <span><code>P</code>TA/PTY</span>
 <span><code>,</code><code>.</code>предишна / следваща</span>
 <span><code>+</code><code>−</code>звук</span>
+<span><code>X</code>без звук · <code>Shift</code>+<code>X</code> медия изкл.</span>
 <span><code>G</code>зелена слушалка</span>
 <span><code>H</code>червена слушалка</span>
 <span><code>Y</code>︽ съобщения</span>
@@ -527,7 +528,17 @@ function sectors(front, rear, off) {
     return { body: html, hint: hint([kb('▲▼◄►') + ' ' + kb('↻') + ' избор', kb('OK') + ' отвори', 'или директно с ' + kb('NAV') + ' ' + kb('AUDIO') + ' ' + kb('TEL') + ' ' + kb('TRIP') + ' ' + kb('CLIM')]) };
   };
 
+  // NAV and AUDIO while the media is off (VOL held)
+  function mediaOffView() {
+    return { body: '<div class="card" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center">' +
+      '<span style="font-size:26px;font-weight:700">Медията е изключена</span>' +
+      '<span style="font-size:15px;color:var(--sub)">Радиото, музиката и Android Auto са спрени. Остават функциите на колата и обажданията.</span>' +
+      '<span style="font-size:15px;font-weight:600;color:var(--accent)">Задръжте копчето VOL, за да я включите</span></div>',
+      hint: hint([kb('MENU') + ' начало', kb('ESC') + ' назад']) };
+  }
+
   R.nav = function () {
+    if (S.mediaOff) return mediaOffView();
     var z = ZOOMS[S.nav.zoom], n = S.nav;
     var tr = 'translate(' + (470 + n.px) + ' ' + (330 + n.py) + ') scale(' + z.s + ') translate(-470 -330)';
     var route = n.route ? '<path d="M470 400V180H640V70H800" stroke="#4FB8FF" stroke-width="9" fill="none" stroke-linejoin="round"/><circle cx="770" cy="70" r="10" fill="#E8ECF2"/><circle cx="770" cy="70" r="4" fill="#4FB8FF"/>' : '';
@@ -614,6 +625,7 @@ function sectors(front, rear, off) {
   };
 
   R.music = function () {
+    if (S.mediaOff) return mediaOffView();
     if (isRadio()) return R.radio();
     var m = S.music, tr = TRACKS[m.track];
     var pct = Math.round(m.pos / tr.len * 100);
@@ -1018,7 +1030,7 @@ function scene(c, opts) {
   function render() {
     var scr = activeScreen();
     var r = R[scr]();
-    var html = '<div class="s-head"><h2>' + (r.title || TITLES[scr]) + '</h2>' + callPill() + '<div class="s-stat">' + (S.muted ? '<span style="color:var(--warn)">без звук</span>' : '') + statusIcons() + '<span>8 °C</span><span class="s-time">' + clock() + '</span></div></div>' +
+    var html = '<div class="s-head"><h2>' + (r.title || TITLES[scr]) + '</h2>' + callPill() + '<div class="s-stat">' + (S.mediaOff ? '<span>медия изкл.</span>' : '') + (S.muted ? '<span style="color:var(--warn)">без звук</span>' : '') + statusIcons() + '<span>8 °C</span><span class="s-time">' + clock() + '</span></div></div>' +
       '<div class="s-main' + (r.full ? ' full' : '') + '">' + r.body + '</div><div class="s-foot">' + r.hint + '</div>';
     if (S.call && S.call.state === 'ringing') {
       html += '<div class="ring"><span style="font-size:16px;color:var(--sub)">Входящо обаждане</span><span style="font-size:40px;font-weight:700">' + S.call.name + '</span><span style="font-size:16px;color:var(--sub)">' + kb('<span style="color:var(--ok)">Зелен</span>') + ' приеми · ' + kb('<span style="color:var(--bad)">Червен</span>') + ' откажи</span></div>';
@@ -1218,11 +1230,22 @@ function scene(c, opts) {
       else { S.muted = !S.muted; pop('Звук', S.muted ? 'изключен' : 'включен · ' + S.volume, null, ICON.vol); }
       render(); return;
     }
+    if (k === 'volhold') {
+      // hold VOL: media off (radio, music, Android Auto stop); the system stays as the car's monitor
+      S.mediaOff = !S.mediaOff;
+      if (S.mediaOff) { S.wasPlaying = S.music.playing; S.music.playing = false; if (!S.reverse && !S.camManual) go('vehicle'); pop('Медия', 'изключена · остава наблюдението на колата', null, ICON.vol); }
+      else { S.music.playing = S.wasPlaying; pop('Медия', 'включена', null, ICON.vol); }
+      render(); return;
+    }
     if (k === 'red') { if (S.call) { toast('Разговорът приключи · ' + mmss((Date.now() - S.call.start) / 1000)); S.call = null; } render(); return; }
     if (k === 'eject') { if (!S.reverse) { S.camManual = !S.camManual; } render(); return; }
     if (S.reverse || S.camManual) { H.parking(k); render(); return; }
     // the automatic front parktronic view goes away with ESC or any other key
     if (pdcShown()) { S.pdcDismissed = true; if (k === 'esc') { render(); return; } }
+    if (S.mediaOff && ['nav', 'audio', 'band', 'source', 'prev', 'next'].indexOf(k) >= 0) {
+      pop('Медията е изключена', 'задръжте копчето VOL, за да я включите', null, ICON.vol);
+      render(); return;
+    }
     switch (k) {
       case 'menu': go('main'); break;
       case 'nav': go('nav'); break;
@@ -1292,6 +1315,11 @@ function scene(c, opts) {
       var r = el.getBoundingClientRect();
       drag = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, acc: 0, moved: 0, start: Math.round(e.a / STEP) * STEP, steps: 0 };
       drag.last = angle(ev);
+      // the VOL knob held still for 0.7 s: media off / on
+      if (e.press === 'volpress') {
+        var d0 = drag;
+        d0.hold = setTimeout(function () { if (drag === d0 && d0.moved < 8) { d0.held = true; press('volhold'); } }, 700);
+      }
       el.setPointerCapture(ev.pointerId);
       ev.preventDefault();
     });
@@ -1309,7 +1337,8 @@ function scene(c, opts) {
     });
     el.addEventListener('pointerup', function () {
       if (!drag) return;
-      var click = drag.moved < 8;
+      clearTimeout(drag.hold);
+      var click = drag.moved < 8 && !drag.held;
       // the notch settles on the detent that matches the steps sent
       e.a = drag.start + drag.steps * STEP;
       drag = null;
@@ -1405,11 +1434,12 @@ function scene(c, opts) {
   var KEYMAP = {
     ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Escape: 'esc', Backspace: 'c',
     q: 'rotl', e: 'rotr', m: 'menu', n: 'nav', a: 'audio', t: 'tel', i: 'trip', k: 'clim', d: 'dark', s: 'source', l: 'list',
-    b: 'band', p: 'ta', ',': 'prev', '.': 'next', '+': 'vol+', '=': 'vol+', '-': 'vol-', g: 'green', h: 'red', y: 'msgs', '*': 'star', '#': 'hash'
+    b: 'band', p: 'ta', x: 'volpress', ',': 'prev', '.': 'next', '+': 'vol+', '=': 'vol+', '-': 'vol-', g: 'green', h: 'red', y: 'msgs', '*': 'star', '#': 'hash'
   };
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.shiftKey && /^Digit[1-6]$/.test(e.code)) { e.preventDefault(); press('save' + e.code.slice(5)); return; }
+    if (e.shiftKey && e.code === 'KeyX') { e.preventDefault(); press('volhold'); return; }
     var key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (key === 'r') { setReverse(!S.reverse); e.preventDefault(); return; }
     if (key === 'v') { setDriving(!S.driving); e.preventDefault(); return; }

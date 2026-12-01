@@ -6,6 +6,7 @@ Rectangle {
     id: bar
     property string title
     property bool muted: false
+    property bool mediaOff: false
 
     height: Theme.barHeight
     color: Theme.bar
@@ -29,6 +30,14 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 14
 
+        Text {
+            visible: bar.mediaOff
+            text: "медия изкл."
+            color: Theme.sub
+            font.family: Theme.font
+            font.pixelSize: 15
+            anchors.verticalCenter: parent.verticalCenter
+        }
         Text {
             visible: bar.muted
             text: "без звук"

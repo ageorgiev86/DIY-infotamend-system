@@ -248,6 +248,11 @@ void AndroidAuto::onBluetooth(const QString &device, int fd)
 void AndroidAuto::onTcp()
 {
     while (QTcpSocket *s = m_server->nextPendingConnection()) {
+        if (m_mediaOff) {             // media switched off: no Android Auto now
+            s->abort();
+            s->deleteLater();
+            continue;
+        }
         if (m_projection) {
             // aasdk takes the connection over: its own copy of the socket, Qt lets go of its one
             const int fd = ::dup(int(s->socketDescriptor()));
@@ -300,6 +305,27 @@ void AndroidAuto::setNight(bool night)
     if (m_projection)
         m_projection->setNight(night);
     emit nightChanged();
+}
+
+void AndroidAuto::setMediaOff(bool off)
+{
+    if (off == m_mediaOff)
+        return;
+    m_mediaOff = off;
+    // media off (VOL held): Android Auto stops completely and is not let back
+    // in until the media is switched on again; the car's screens stay
+    if (m_config.enabled) {
+        if (off) {
+            if (m_projection)
+                m_projection->stop();
+            if (m_socket)
+                m_socket->abort();
+            setState(QStringLiteral("paused"), QStringLiteral("медията е изключена"));
+        } else {
+            setState(QStringLiteral("waiting"), QString());
+        }
+    }
+    emit mediaOffChanged();
 }
 
 // The RT3 front panel on the phone's screen: arrows and OK as a D-pad, the
