@@ -122,26 +122,45 @@ ScreenBase {
         Card {
             id: tyres
             anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
-            width: 176
+            width: 196
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter; y: 12
                 text: "Гуми, bar"; color: Theme.sub; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold
             }
-            // simple top view with the four pressures
-            Rectangle { x: 57; y: 70; width: 62; height: 252; radius: 26; color: "#232C39"; border.color: "#36414F"; border.width: 2 }
-            Repeater {
-                model: [
-                    { x: 46, y: 106, i: 0 }, { x: 118, y: 106, i: 1 },
-                    { x: 46, y: 242, i: 2 }, { x: 118, y: 242, i: 3 }
+            // the car from above (the same photo as the parking sensors) with the four pressures
+            Image {
+                id: carTop
+                anchors.horizontalCenter: parent.horizontalCenter
+                height: Math.min(parent.height - 70, 300)
+                y: 40 + (parent.height - 40 - height) / 2
+                width: height * 300 / 665
+                source: "../images/pdc-car.png"
+                smooth: true; mipmap: true
+                // where the wheels are on the picture (300 x 665, front up)
+                readonly property real k: height / 665
+                readonly property var wheels: [
+                    { x: 23, y: 140, i: 0 }, { x: 278, y: 140, i: 1 },
+                    { x: 23, y: 512, i: 2 }, { x: 278, y: 512, i: 3 }
                 ]
+            }
+            Repeater {
+                model: carTop.wheels
                 Item {
                     required property var modelData
                     readonly property real p: screen.v.tyres[modelData.i]
                     readonly property bool low: p < 2.2
-                    Rectangle { x: modelData.x; y: modelData.y; width: 12; height: 44; radius: 4; color: parent.low ? "#FF9F43" : "#3A4554" }
+                    readonly property bool leftSide: modelData.i % 2 === 0
+                    readonly property real cx: carTop.x + modelData.x * carTop.k
+                    readonly property real cy: carTop.y + modelData.y * carTop.k
+                    // the tyre: orange when the pressure is low
+                    Rectangle {
+                        x: parent.cx - width / 2; y: parent.cy - height / 2
+                        width: 7; height: 30; radius: 3
+                        color: parent.low ? "#FF9F43" : "#4A5463"
+                    }
                     Text {
-                        x: modelData.i % 2 === 0 ? modelData.x - implicitWidth - 6 : modelData.x + 18
-                        y: modelData.y + 10
+                        x: parent.leftSide ? parent.cx - implicitWidth - 8 : parent.cx + 8
+                        y: parent.cy - implicitHeight / 2
                         text: String(parent.p).replace(".", ",")
                         color: parent.low ? Theme.warn : Theme.fg
                         font.family: Theme.font; font.pixelSize: 18; font.bold: true
