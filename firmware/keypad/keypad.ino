@@ -1,9 +1,11 @@
 // RT3 keypad firmware: reads the buttons and the two rotary encoders of the
 // RT3 front panel and sends them to the Raspberry Pi over UART.
 //
-// Board: any 3.3 V Arduino-compatible board, e.g. an STM32 "Black Pill"
-// (STM32F401/F411) with STM32duino, or a Raspberry Pi Pico. A 5 V board
-// (Arduino Leonardo, Uno) needs a level shifter on TX/RX to the Pi.
+// Board: an ATmega328P with the Arduino Uno bootloader (5 V, 16 MHz), or any
+// 3.3 V Arduino-compatible board such as an STM32 "Black Pill" with STM32duino.
+// The wiring below is picked by the board the sketch is compiled for.
+// ATmega328P at 5 V: its TX goes to the Pi's RX through a divider
+// (TX -- 10 kOhm -- Pi RX -- 20 kOhm -- GND), the Pi's 3.3 V TX goes straight to RX.
 //
 // Only the WIRING section below depends on the front panel; fill it in once
 // the panel's board is traced. Everything else is generic.
@@ -14,16 +16,24 @@
 #include "keypad_protocol.h"
 
 // ============================================================ WIRING
-// Example values for an STM32 Black Pill. Change them to the real panel.
+// Example values. Change them to the real panel.
 
 // UART to the Raspberry Pi (Pi GPIO 15 RXD <- TX here, Pi GPIO 14 TXD -> RX here)
-#define PI_SERIAL Serial1
 const unsigned long PI_BAUD = 115200;
 
 // Button matrix: rows are driven low one by one, columns read with pull-ups.
 // A button between row r and column c is KEYMAP[r][c]; kp::K_NONE = no button.
+#if defined(__AVR_ATmega328P__)
+// ATmega328P (Arduino Uno numbering): all 18 free pins are used, D0/D1 are the UART.
+#define PI_SERIAL Serial
+const uint8_t ROW_PINS[] = { 2, 3, 4, 5, 6, 7 };
+const uint8_t COL_PINS[] = { 8, 9, 10, 11, 12, 13, A0, A1 };
+#else
+// STM32 Black Pill
+#define PI_SERIAL Serial1
 const uint8_t ROW_PINS[] = { PB12, PB13, PB14, PB15, PA8, PA9 };
 const uint8_t COL_PINS[] = { PB3, PB4, PB5, PB6, PB7, PB8, PB9, PB10 };
+#endif
 const uint8_t ROWS = sizeof(ROW_PINS);
 const uint8_t COLS = sizeof(COL_PINS);
 
@@ -37,10 +47,17 @@ const uint8_t KEYMAP[ROWS][COLS] = {
 };
 
 // Rotary encoders, A and B pins (with pull-ups). If one turns the wrong way, swap A and B.
+#if defined(__AVR_ATmega328P__)
+const uint8_t ENC_PINS[2][2] = {
+    { A2, A3 },      // kp::ENC_CENTER: knob between the arrows
+    { A4, A5 },      // kp::ENC_VOLUME: VOL knob
+};
+#else
 const uint8_t ENC_PINS[2][2] = {
     { PA0, PA1 },    // kp::ENC_CENTER: knob between the arrows
     { PA2, PA3 },    // kp::ENC_VOLUME: VOL knob
 };
+#endif
 // ============================================================ end of WIRING
 
 kp::Debouncer<ROWS * COLS> debouncer;

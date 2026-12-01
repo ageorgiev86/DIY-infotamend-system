@@ -161,5 +161,17 @@ add_test(NAME keypad-core COMMAND test_keypad)
 add_executable(test_keypad_sketch ../firmware/keypad/test/test_sketch.cpp)
 target_include_directories(test_keypad_sketch PRIVATE ../firmware/keypad)
 add_test(NAME keypad-sketch COMMAND test_keypad_sketch)
+# The real ATmega328P build of the keypad firmware, run in the simavr simulator
+# (when avr-gcc, the Arduino AVR core and simavr are installed).
+find_program(AVR_GXX avr-g++)
+find_library(SIMAVR_LIB simavr)
+find_library(ELF_LIB elf)
+if(AVR_GXX AND SIMAVR_LIB AND ELF_LIB AND EXISTS /usr/share/arduino/hardware/arduino/avr/cores/arduino)
+    add_executable(test_keypad_avr ../firmware/keypad/test/test_avr.cpp)
+    target_include_directories(test_keypad_avr PRIVATE ../firmware/keypad)
+    target_link_libraries(test_keypad_avr PRIVATE ${SIMAVR_LIB} ${ELF_LIB})
+    add_test(NAME keypad-atmega328 COMMAND sh -c
+        "sh ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/keypad/build_avr.sh ${CMAKE_CURRENT_BINARY_DIR}/avr > /dev/null && $<TARGET_FILE:test_keypad_avr> ${CMAKE_CURRENT_BINARY_DIR}/avr/keypad.elf")
+endif()
 
 install(TARGETS rt3ui RUNTIME DESTINATION bin)
