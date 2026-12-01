@@ -1,12 +1,28 @@
 import QtQuick
+import QtMultimedia
 import Rt3Ui
 
-// NAV: Android Auto with the phone's navigation. For now it shows how far the
-// wireless connection got; the phone's picture comes with the projection (aasdk).
+// NAV: Android Auto with the phone's navigation. Shows how far the wireless
+// connection got, then the phone's screen. While it is shown, the arrows, OK and
+// the centre knob work in Android Auto (hold OK: Google Assistant, ESC: back).
 ScreenBase {
     id: screen
     title: "Android Auto"
-    hints: [{ k: "MENU", t: "начало" }, { k: "ESC", t: "назад" }]
+    readonly property bool projecting: state === "projecting"
+    hints: projecting
+        ? [{ k: "↻ ▲▼◄►", t: "избор" }, { k: "OK", t: "отвори, задръж: Google" }, { k: "ESC", t: "назад" }, { k: "MENU", t: "начало" }]
+        : [{ k: "MENU", t: "начало" }, { k: "ESC", t: "назад" }]
+
+    function handleKey(key, isLong) { return AndroidAuto.handleKey(key, isLong) }
+
+    // the phone draws 800 x 480 with 40 px empty above and below: crop to this area
+    VideoOutput {
+        id: video
+        anchors.fill: parent
+        visible: screen.projecting
+        fillMode: VideoOutput.PreserveAspectCrop
+        Component.onCompleted: AndroidAuto.videoSink = video.videoSink
+    }
 
     readonly property string state: AndroidAuto.state
     readonly property var steps: [
@@ -22,6 +38,7 @@ ScreenBase {
     Card {
         anchors.fill: parent
         anchors.margins: 14
+        visible: !screen.projecting
 
         Column {
             anchors.left: parent.left; anchors.leftMargin: 34

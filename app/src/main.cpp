@@ -1,4 +1,7 @@
 #include "aa/androidauto.h"
+#ifdef RT3_HAVE_AASDK
+#include "aa/projection/aaprojection.h"
+#endif
 #include "audio/dspcontrol.h"
 #include "carstate.h"
 #include "hw/gpioinput.h"
@@ -163,6 +166,11 @@ int main(int argc, char *argv[])
     if (aaConfig.enabled && aaConfig.password.isEmpty())
         qWarning("android auto: no --aa-password; the phone cannot join the Wi-Fi network");
     AndroidAuto androidAuto(aaConfig);
+#ifdef RT3_HAVE_AASDK
+    AaProjection aaProjection;
+    if (aaConfig.enabled)
+        androidAuto.setProjection(&aaProjection);
+#endif
     qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "AndroidAuto", &androidAuto);
 
     // Signals from the car on GPIO pins (reverse gear, lights), when configured.

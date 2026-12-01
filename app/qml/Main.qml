@@ -20,6 +20,8 @@ Window {
     // Night: by the DARK key, or by the display setting (Auto follows the car's lights)
     readonly property int brightnessSetting: settingsScreen.values.brightness
     readonly property bool night: dark === 1 || brightnessSetting === 2 || (brightnessSetting === 0 && Car.lights)
+    onNightChanged: AndroidAuto.night = night
+    Component.onCompleted: AndroidAuto.night = night
     property bool cameraManual: false
     property bool frontDismissed: false
 

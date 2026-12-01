@@ -11,6 +11,7 @@
 #include <QVariantMap>
 
 class QSocketNotifier;
+class QVideoSink;
 class QTcpServer;
 class QTcpSocket;
 
@@ -66,19 +67,39 @@ public slots:
     void RequestDisconnection(const QDBusObjectPath &) {}
 };
 
+// The Android Auto session itself (picture, sound, controls): AaProjection,
+// built when aasdk is available. AndroidAuto hands it the phone's connection.
+class Projection : public QObject
+{
+    Q_OBJECT
+public:
+    using QObject::QObject;
+    virtual bool start(int fd) = 0;            // takes the connected socket
+    virtual void stop() = 0;
+    virtual bool active() const = 0;
+    virtual void setVideoSink(QVideoSink *sink) = 0;
+    virtual void key(uint32_t androidKeyCode, bool down) = 0;
+    virtual void rotate(int delta) = 0;
+    virtual void setNight(bool night) = 0;
+signals:
+    void projecting();                         // the phone's picture is coming
+    void ended(const QString &reason);
+};
+
 // Wireless Android Auto for the screens (QML singleton "AndroidAuto"):
-// the Bluetooth service, the start-up exchange and the Wi-Fi TCP port.
-// Showing the phone's picture (the projection itself) needs aasdk and is the
-// next step; this already brings the phone onto the head unit's Wi-Fi.
+// the Bluetooth service, the start-up exchange, the Wi-Fi TCP port and, with
+// a Projection, the phone's Android Auto on the NAV screen.
 class AndroidAuto : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool enabled READ enabled CONSTANT)
-    Q_PROPERTY(QString state READ state NOTIFY changed)      // off, waiting, handshake, joining, connected, error
+    Q_PROPERTY(QString state READ state NOTIFY changed)      // off, waiting, handshake, joining, connected, projecting, error
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(QString phone READ phone NOTIFY changed)
     Q_PROPERTY(QString ssid READ ssid CONSTANT)
     Q_PROPERTY(bool projection READ projection CONSTANT)    // aasdk built in
+    Q_PROPERTY(QObject *videoSink READ videoSink WRITE setVideoSink NOTIFY videoSinkChanged)
+    Q_PROPERTY(bool night READ night WRITE setNight NOTIFY nightChanged)
 
 public:
     struct Config {
@@ -97,11 +118,20 @@ public:
     QString status() const { return m_status; }
     QString phone() const { return m_phone; }
     QString ssid() const { return m_config.ssid; }
-    bool projection() const { return false; }
+    bool projection() const { return m_projection != nullptr; }
+    void setProjection(Projection *projection);
+    QObject *videoSink() const { return m_videoSink; }
+    void setVideoSink(QObject *sink);
+    bool night() const { return m_night; }
+    void setNight(bool night);
+
+    // RT3 keys while the phone's screen is shown; false = not used here
+    Q_INVOKABLE bool handleKey(int key, bool isLong);
 
 signals:
     void changed();
-    void phoneOnWifi(qintptr socketDescriptor);     // for the projection (aasdk), later
+    void videoSinkChanged();
+    void nightChanged();
 
 private:
     void registerProfile();
@@ -120,4 +150,7 @@ private:
     QString m_state = QStringLiteral("off");
     QString m_status;
     QString m_phone;
+    Projection *m_projection = nullptr;
+    QPointer<QObject> m_videoSink;
+    bool m_night = false;
 };

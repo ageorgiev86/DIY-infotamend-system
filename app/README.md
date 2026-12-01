@@ -37,7 +37,11 @@ src/
     dspcontrol.*    звуковата обработка: CamillaDSP през websocket
   aa/
     aawprotocol.h   безжичен Android Auto: съобщенията по Bluetooth
-    androidauto.*   услугата по Bluetooth, обменът с телефона, портът по Wi-Fi
+    androidauto.*   услугата по Bluetooth, обменът с телефона, портът по Wi-Fi, бутоните на RT3
+    projection/     самият Android Auto с aasdk (сглобява се, ако има aasdk и GStreamer):
+      aasession.*     протоколът: стартиране, TLS, каналите (картина, звук, микрофон, бутони, сензори)
+      h264decoder.*   картината от телефона, с хардуерния декодер на Pi
+      aaprojection.*  звукът и микрофонът през Qt, връзката с екрана
   radio/
     tef6686.*       FM тунерът TEF6686 по I²C
     rds.h           име и текст на станцията (RDS)
@@ -60,6 +64,9 @@ tests/
   tst_aa.cpp               тестове за обмена на безжичния Android Auto (байтове, сверени с protoc)
   fake_aa_phone.py         фалшив BlueZ и телефон за безжичния Android Auto
   run_aa_test.sh           безжичният Android Auto от край до край
+  tst_aaproj.cpp           декодерът на картината и какво системата казва на телефона (с aasdk)
+  fake_aa_session.py       фалшив телефон, който говори протокола на Android Auto (TLS, видео, звук)
+  run_aa_session_test.sh   Android Auto сесия от край до край (с aasdk)
   test_tef_patch.py        тест на инструмента за пача
   fake_camilladsp.py       фалшив CamillaDSP, проверява конфигурацията по правилата на v4
   run_dsp_test.sh          екранът „Звук“ срещу него
@@ -205,6 +212,12 @@ sh app/tests/run_keypad_test.sh build /tmp/keypad-test
 
 ```sh
 sh app/tests/run_aa_test.sh build /tmp/aa-test
+```
+
+**Android Auto сесия** (приложението трябва да е сглобено с aasdk): фалшив телефон минава целия протокол с TLS, праща видео и звук, а тестът натиска бутоните на RT3 и проверява какво получава телефонът. Иска `openssl` и `gst-launch-1.0` с `x264enc`. С `QPA=xcb QUICK_BACKEND=` под `xvfb-run` снимката показва и картината:
+
+```sh
+sh app/tests/run_aa_session_test.sh build /tmp/aa-session
 ```
 
 **Автоматичен тест на интерфейса:** пуска приложението без екран, натиска бутони и запазва снимки:

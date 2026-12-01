@@ -1,5 +1,7 @@
 #include "androidauto.h"
 
+#include "rt3.h"
+
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
@@ -8,6 +10,7 @@
 #include <QSocketNotifier>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QVideoSink>
 
 #include <cerrno>
 #include <fcntl.h>
@@ -245,6 +248,16 @@ void AndroidAuto::onBluetooth(const QString &device, int fd)
 void AndroidAuto::onTcp()
 {
     while (QTcpSocket *s = m_server->nextPendingConnection()) {
+        if (m_projection) {
+            // aasdk takes the connection over: its own copy of the socket, Qt lets go of its one
+            const int fd = ::dup(int(s->socketDescriptor()));
+            s->abort();
+            s->deleteLater();
+            setState(QStringLiteral("connected"), QString());
+            if (fd < 0 || !m_projection->start(fd))
+                setState(QStringLiteral("error"), QStringLiteral("Android Auto не тръгна (видео декодер)"));
+            continue;
+        }
         if (m_socket)
             m_socket->deleteLater();
         m_socket = s;
@@ -254,6 +267,63 @@ void AndroidAuto::onTcp()
                 setState(QStringLiteral("waiting"), QStringLiteral("телефонът се изключи от Wi-Fi"));
         });
         setState(QStringLiteral("connected"), QString());
-        emit phoneOnWifi(s->socketDescriptor());
+    }
+}
+
+void AndroidAuto::setProjection(Projection *projection)
+{
+    m_projection = projection;
+    connect(projection, &Projection::projecting, this, [this] { setState(QStringLiteral("projecting"), QString()); });
+    connect(projection, &Projection::ended, this, [this](const QString &reason) {
+        setState(QStringLiteral("waiting"), reason);
+    });
+    if (m_videoSink)
+        projection->setVideoSink(qobject_cast<QVideoSink *>(m_videoSink));
+    projection->setNight(m_night);
+}
+
+void AndroidAuto::setVideoSink(QObject *sink)
+{
+    if (sink == m_videoSink)
+        return;
+    m_videoSink = sink;
+    if (m_projection)
+        m_projection->setVideoSink(qobject_cast<QVideoSink *>(sink));
+    emit videoSinkChanged();
+}
+
+void AndroidAuto::setNight(bool night)
+{
+    if (night == m_night)
+        return;
+    m_night = night;
+    if (m_projection)
+        m_projection->setNight(night);
+    emit nightChanged();
+}
+
+// The RT3 front panel on the phone's screen: arrows and OK as a D-pad, the
+// centre knob as Android Auto's rotary controller, ESC = back, holding OK =
+// Google Assistant. MENU, TEL, VOL and the rest keep their usual jobs.
+bool AndroidAuto::handleKey(int key, bool isLong)
+{
+    if (!m_projection || m_state != QLatin1String("projecting"))
+        return false;
+    auto tap = [this](uint32_t code) {
+        m_projection->key(code, true);
+        m_projection->key(code, false);
+    };
+    switch (key) {
+    case Rt3::RotL: m_projection->rotate(-1); return true;
+    case Rt3::RotR: m_projection->rotate(1); return true;
+    case Rt3::Up: tap(19); return true;
+    case Rt3::Down: tap(20); return true;
+    case Rt3::Left: tap(21); return true;
+    case Rt3::Right: tap(22); return true;
+    case Rt3::Ok: tap(isLong ? 84 : 23); return true;      // hold: voice assistant
+    case Rt3::Esc: tap(4); return true;
+    case Rt3::Next: tap(87); return true;
+    case Rt3::Prev: tap(88); return true;
+    default: return false;
     }
 }

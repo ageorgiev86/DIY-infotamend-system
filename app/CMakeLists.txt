@@ -42,7 +42,29 @@ qt_add_library(rt3aa STATIC
     src/aa/androidauto.cpp
 )
 target_include_directories(rt3aa PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(rt3aa PUBLIC Qt6::Core Qt6::DBus Qt6::Network)
+target_link_libraries(rt3aa PUBLIC Qt6::Core Qt6::DBus Qt6::Network Qt6::Multimedia)
+
+# Android Auto itself (picture, sound, controls) with aasdk and GStreamer, when
+# both are there; otherwise the app still builds, with the start-up part only.
+# aasdk installed elsewhere: -DCMAKE_PREFIX_PATH=/path/to/aasdk-install
+find_package(Boost QUIET COMPONENTS system log log_setup)
+find_package(aap_protobuf CONFIG QUIET)
+find_package(aasdk CONFIG QUIET)
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+    pkg_check_modules(GST IMPORTED_TARGET gstreamer-1.0 gstreamer-app-1.0 gstreamer-video-1.0)
+endif()
+if(aasdk_FOUND AND GST_FOUND)
+    message(STATUS "Android Auto projection: on (aasdk, GStreamer)")
+    qt_add_library(rt3aaproj STATIC
+        src/aa/projection/h264decoder.cpp
+        src/aa/projection/aasession.cpp
+        src/aa/projection/aaprojection.cpp
+    )
+    target_link_libraries(rt3aaproj PUBLIC rt3aa Qt6::Multimedia PkgConfig::GST AASDK::aasdk)
+else()
+    message(STATUS "Android Auto projection: off (needs aasdk and GStreamer development files)")
+endif()
 
 qt_add_executable(rt3ui
     src/main.cpp
@@ -97,6 +119,10 @@ qt_add_qml_module(rt3ui
 # protocol is shared with the microcontroller firmware.
 target_include_directories(rt3ui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/keypad)
 
+if(TARGET rt3aaproj)
+    target_link_libraries(rt3ui PRIVATE rt3aaproj)
+    target_compile_definitions(rt3ui PRIVATE RT3_HAVE_AASDK)
+endif()
 target_link_libraries(rt3ui PRIVATE rt3phone rt3audio rt3radio rt3aa Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Multimedia Qt6::SerialPort)
 
 # Unit tests: ctest --test-dir <build>
@@ -113,6 +139,11 @@ add_test(NAME radio COMMAND tst_radio)
 qt_add_executable(tst_aa tests/tst_aa.cpp)
 target_link_libraries(tst_aa PRIVATE rt3aa Qt6::Test)
 add_test(NAME android-auto COMMAND tst_aa)
+if(TARGET rt3aaproj)
+    qt_add_executable(tst_aaproj tests/tst_aaproj.cpp)
+    target_link_libraries(tst_aaproj PRIVATE rt3aaproj Qt6::Test)
+    add_test(NAME android-auto-projection COMMAND tst_aaproj)
+endif()
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
     add_test(NAME tef-patch-tool COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_tef_patch.py)
