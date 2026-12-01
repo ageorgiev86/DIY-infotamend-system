@@ -27,8 +27,9 @@ const unsigned long PI_BAUD = 38400;
 // 6 x 7 = 42 places for the 39 buttons of the RT3 panel.
 #if defined(__AVR_ATmega32U4__)
 // ATmega32U4 at 3.3 V / 8 MHz, e.g. a Pro Micro 3.3 V (Leonardo numbering).
-// UART on D0/D1 (Serial1), straight to the Pi: both are 3.3 V. All 17 free
-// pins of a Pro Micro are used; D17 is its RX LED pin, fine as a column.
+// UART on D0/D1 (Serial1), straight to the Pi: both are 3.3 V. 17 pins are
+// used. On a Pro Micro D17 (PB0) is not on the header, only on the RX LED:
+// solder a wire there (LED removed); on a bare chip it is an ordinary pin.
 #define PI_SERIAL Serial1
 const uint8_t ROW_PINS[] = { 2, 3, 4, 5, 6, 7 };
 const uint8_t COL_PINS[] = { 8, 9, 10, 14, 15, 16, 17 };
