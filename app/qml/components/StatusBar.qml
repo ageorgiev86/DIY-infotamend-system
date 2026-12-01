@@ -59,13 +59,49 @@ Rectangle {
                 Timer { interval: 1000; running: callPill.visible; repeat: true; onTriggered: callText.update() }
             }
         }
-        Text {
-            visible: Phone.connected && Phone.battery >= 0
-            text: "☎ " + Phone.battery + " %"
-            color: Theme.sub
-            font.family: Theme.font
-            font.pixelSize: 15
+        // Bluetooth: lit while the phone is connected
+        Icon {
+            objectName: "btIcon"
             anchors.verticalCenter: parent.verticalCenter
+            width: 20; height: 20; lineWidth: 2.2
+            path: "m7 7 10 10-5 5V2l5 5L7 17"
+            color: Phone.connected ? Theme.accent : "#3A4250"
+        }
+        // Wi-Fi: lit while a phone is on the system's network for Android Auto
+        Icon {
+            objectName: "wifiIcon"
+            visible: AndroidAuto.enabled
+            anchors.verticalCenter: parent.verticalCenter
+            width: 20; height: 20; lineWidth: 2.2
+            path: "M2 9Q12 0 22 9M5 12.5Q12 6 19 12.5M8.5 16Q12 13 15.5 16M12 20h.01"
+            color: AndroidAuto.state === "connected" || AndroidAuto.state === "projecting" ? Theme.accent : "#3A4250"
+        }
+        // the phone's battery, once it is connected and reports it
+        Row {
+            visible: Phone.connected && Phone.battery >= 0
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 5
+            Item {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 24; height: 12
+                Rectangle {
+                    width: 21; height: 12; radius: 3
+                    color: "transparent"; border.width: 1.5; border.color: Theme.sub
+                    Rectangle {
+                        x: 2.5; y: 2.5; height: parent.height - 5; radius: 1
+                        width: Math.max(1.5, (parent.width - 5) * Math.min(100, Phone.battery) / 100)
+                        color: Phone.battery <= 15 ? Theme.bad : Theme.sub
+                    }
+                }
+                Rectangle { x: 21.5; y: 4; width: 2; height: 4; radius: 1; color: Theme.sub }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Phone.battery + " %"
+                color: Phone.battery <= 15 ? Theme.bad : Theme.sub
+                font.family: Theme.font
+                font.pixelSize: 15
+            }
         }
         Text {
             text: Car.vehicle.outside + " °C"

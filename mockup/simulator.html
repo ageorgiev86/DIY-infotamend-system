@@ -382,6 +382,14 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     pdc: 1, pdcDismissed: false
   };
 
+  // top bar: Bluetooth (phone connected), Wi-Fi (phone on the Android Auto network), phone battery
+  function statusIcons() {
+    var dim = '#3A4250', on = '#4FB8FF';
+    var bt = '<svg role="img" aria-label="Bluetooth: свързан" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="' + on + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>';
+    var wifi = '<svg role="img" aria-label="Wi-Fi: няма телефон" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="' + dim + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9Q12 0 22 9M5 12.5Q12 6 19 12.5M8.5 16Q12 13 15.5 16M12 20h.01"/></svg>';
+    var battery = '<span style="display:inline-flex;align-items:center;gap:5px"><svg aria-hidden="true" width="24" height="12" viewBox="0 0 24 12"><rect x=".75" y=".75" width="19.5" height="10.5" rx="2.5" fill="none" stroke="#AEB7C4" stroke-width="1.5"/><rect x="2.5" y="2.5" width="12.4" height="7" rx="1" fill="#AEB7C4"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="#AEB7C4"/></svg>78 %</span>';
+    return bt + wifi + battery;
+  }
   function kb(t) { return '<span class="kb">' + t + '</span>'; }
   function hint(parts) { return parts.map(function (p) { return '<span>' + p + '</span>'; }).join(''); }
   function fcls(on) { return on ? ' f' : ''; }
@@ -1010,7 +1018,7 @@ function scene(c, opts) {
   function render() {
     var scr = activeScreen();
     var r = R[scr]();
-    var html = '<div class="s-head"><h2>' + (r.title || TITLES[scr]) + '</h2>' + callPill() + '<div class="s-stat">' + (S.muted ? '<span style="color:var(--warn)">без звук</span>' : '') + '<span>8 °C</span>' + ICON.bt + '<span>78 %</span><span class="s-time">' + clock() + '</span></div></div>' +
+    var html = '<div class="s-head"><h2>' + (r.title || TITLES[scr]) + '</h2>' + callPill() + '<div class="s-stat">' + (S.muted ? '<span style="color:var(--warn)">без звук</span>' : '') + statusIcons() + '<span>8 °C</span><span class="s-time">' + clock() + '</span></div></div>' +
       '<div class="s-main' + (r.full ? ' full' : '') + '">' + r.body + '</div><div class="s-foot">' + r.hint + '</div>';
     if (S.call && S.call.state === 'ringing') {
       html += '<div class="ring"><span style="font-size:16px;color:var(--sub)">Входящо обаждане</span><span style="font-size:40px;font-weight:700">' + S.call.name + '</span><span style="font-size:16px;color:var(--sub)">' + kb('<span style="color:var(--ok)">Зелен</span>') + ' приеми · ' + kb('<span style="color:var(--bad)">Червен</span>') + ' откажи</span></div>';
