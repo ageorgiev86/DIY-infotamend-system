@@ -1,3 +1,4 @@
+#include "aa/androidauto.h"
 #include "audio/dspcontrol.h"
 #include "carstate.h"
 #include "hw/gpioinput.h"
@@ -69,6 +70,17 @@ int main(int argc, char *argv[])
                                 QStringLiteral("file"));
     QCommandLineOption radioClock(QStringLiteral("radio-clock"), QStringLiteral("TEF6686 crystal frequency in Hz."),
                                   QStringLiteral("hz"), QStringLiteral("12000000"));
+    QCommandLineOption aaOption(QStringLiteral("android-auto"), QStringLiteral("Wireless Android Auto: Bluetooth service and Wi-Fi port."));
+    QCommandLineOption aaSsid(QStringLiteral("aa-ssid"), QStringLiteral("Wi-Fi network the phone joins."),
+                              QStringLiteral("name"), QStringLiteral("C5-AndroidAuto"));
+    QCommandLineOption aaPassword(QStringLiteral("aa-password"), QStringLiteral("Its WPA2 password."), QStringLiteral("password"));
+    QCommandLineOption aaIp(QStringLiteral("aa-ip"), QStringLiteral("This system's address on that network."),
+                            QStringLiteral("ip"), QStringLiteral("10.0.0.1"));
+    QCommandLineOption aaWifi(QStringLiteral("aa-wifi"), QStringLiteral("Wi-Fi interface of that network."),
+                              QStringLiteral("interface"), QStringLiteral("wlan0"));
+    QCommandLineOption aaPort(QStringLiteral("aa-port"), QStringLiteral("TCP port the phone connects to."),
+                              QStringLiteral("port"), QStringLiteral("5288"));
+    parser.addOptions({ aaOption, aaSsid, aaPassword, aaIp, aaWifi, aaPort });
     parser.addOptions({ fullscreen, noSimulator, selftest, phoneOption, gpioChip, gpioReverse, gpioLights,
                         gpioActiveHigh, cameraOption, cameraMirror, dspUrl, noDsp, keypadPort,
                         radioOption, radioI2c, radioPatch, radioLut, radioClock });
@@ -139,6 +151,19 @@ int main(int argc, char *argv[])
     Radio fmRadio(std::move(tuner), parser.value(radioOption) == QLatin1String("tef6686") ? QStringLiteral("tef6686") : QStringLiteral("simulated"),
                   radioSettings, radioTiming);
     qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "Radio", &fmRadio);
+
+    // Wireless Android Auto: brings the phone onto this system's Wi-Fi.
+    AndroidAuto::Config aaConfig;
+    aaConfig.enabled = parser.isSet(aaOption);
+    aaConfig.ssid = parser.value(aaSsid);
+    aaConfig.password = parser.value(aaPassword);
+    aaConfig.ip = parser.value(aaIp);
+    aaConfig.interface = parser.value(aaWifi);
+    aaConfig.port = quint16(parser.value(aaPort).toUInt());
+    if (aaConfig.enabled && aaConfig.password.isEmpty())
+        qWarning("android auto: no --aa-password; the phone cannot join the Wi-Fi network");
+    AndroidAuto androidAuto(aaConfig);
+    qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "AndroidAuto", &androidAuto);
 
     // Signals from the car on GPIO pins (reverse gear, lights), when configured.
     auto gpioSignal = [&](const QCommandLineOption &option, void (CarState::*set)(bool), const char *name) {

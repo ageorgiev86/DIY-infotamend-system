@@ -26,6 +26,8 @@ Window {
     // for automated checks (selftest check:volume=15)
     readonly property int volume: Audio.volume
     readonly property bool phonePairing: Phone.pairing
+    readonly property string aaState: AndroidAuto.state
+    readonly property string aaPhone: AndroidAuto.phone
 
     readonly property bool frontObstacle: !Car.pdcOff && Car.pdcFront.some(d => d >= 0)
     readonly property bool frontAuto: frontObstacle && !frontDismissed && !Car.reverse && !cameraManual
@@ -216,9 +218,8 @@ Window {
             visible: win.current === "home"
             onOpen: (screenId) => win.go(screenId)
         }
-        PlaceholderScreen {
+        AndroidAutoScreen {
             id: navScreen; anchors.fill: parent; visible: win.current === "nav"
-            title: "Навигация"; message: "Android Auto с навигацията от телефона"; stage: "предстои: етап Android Auto"
         }
         AudioScreen {
             id: audioScreen; anchors.fill: parent; visible: win.current === "audio"

@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Qt 6.4 is what Raspberry Pi OS Bookworm ships; keep to APIs available there.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Multimedia DBus WebSockets SerialPort Test)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Multimedia DBus Network WebSockets SerialPort Test)
 
 qt_standard_project_setup()
 
@@ -36,6 +36,13 @@ qt_add_library(rt3radio STATIC
 )
 target_include_directories(rt3radio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(rt3radio PUBLIC Qt6::Core)
+
+# Wireless Android Auto: Bluetooth start-up exchange and the Wi-Fi port.
+qt_add_library(rt3aa STATIC
+    src/aa/androidauto.cpp
+)
+target_include_directories(rt3aa PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(rt3aa PUBLIC Qt6::Core Qt6::DBus Qt6::Network)
 
 qt_add_executable(rt3ui
     src/main.cpp
@@ -80,6 +87,7 @@ qt_add_qml_module(rt3ui
         qml/screens/MessagesScreen.qml
         qml/components/CallOverlay.qml
         qml/components/CameraView.qml
+        qml/screens/AndroidAutoScreen.qml
         qml/components/pdcarcs.js
     RESOURCES
         qml/images/pdc-car.png
@@ -89,7 +97,7 @@ qt_add_qml_module(rt3ui
 # protocol is shared with the microcontroller firmware.
 target_include_directories(rt3ui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/keypad)
 
-target_link_libraries(rt3ui PRIVATE rt3phone rt3audio rt3radio Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Multimedia Qt6::SerialPort)
+target_link_libraries(rt3ui PRIVATE rt3phone rt3audio rt3radio rt3aa Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Multimedia Qt6::SerialPort)
 
 # Unit tests: ctest --test-dir <build>
 enable_testing()
@@ -102,6 +110,9 @@ add_test(NAME dsp COMMAND tst_dsp)
 qt_add_executable(tst_radio tests/tst_radio.cpp)
 target_link_libraries(tst_radio PRIVATE rt3radio Qt6::Test)
 add_test(NAME radio COMMAND tst_radio)
+qt_add_executable(tst_aa tests/tst_aa.cpp)
+target_link_libraries(tst_aa PRIVATE rt3aa Qt6::Test)
+add_test(NAME android-auto COMMAND tst_aa)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
     add_test(NAME tef-patch-tool COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_tef_patch.py)

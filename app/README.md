@@ -35,6 +35,9 @@ src/
   speech.*       четене на глас с espeak-ng
   audio/
     dspcontrol.*    звуковата обработка: CamillaDSP през websocket
+  aa/
+    aawprotocol.h   безжичен Android Auto: съобщенията по Bluetooth
+    androidauto.*   услугата по Bluetooth, обменът с телефона, портът по Wi-Fi
   radio/
     tef6686.*       FM тунерът TEF6686 по I²C
     rds.h           име и текст на станцията (RDS)
@@ -54,6 +57,9 @@ tests/
   tst_vcard.cpp            тестове за контактите и SMS
   tst_dsp.cpp              тестове за конфигурацията на CamillaDSP и силата на звука
   tst_radio.cpp            тестове за радиото: RDS, командите към TEF6686, търсене
+  tst_aa.cpp               тестове за обмена на безжичния Android Auto (байтове, сверени с protoc)
+  fake_aa_phone.py         фалшив BlueZ и телефон за безжичния Android Auto
+  run_aa_test.sh           безжичният Android Auto от край до край
   test_tef_patch.py        тест на инструмента за пача
   fake_camilladsp.py       фалшив CamillaDSP, проверява конфигурацията по правилата на v4
   run_dsp_test.sh          екранът „Звук“ срещу него
@@ -121,6 +127,8 @@ QT_QPA_PLATFORM=eglfs ./build/rt3ui --fullscreen
 `--keypad /dev/serial0` е серийният порт на микроконтролера на клавиатурата на RT3 (протокол: [`docs/keypad-protocol.md`](../docs/keypad-protocol.md)).
 
 `--radio tef6686 --radio-patch ФАЙЛ --radio-lut ФАЙЛ` включва истинския FM модул; без тях радиото е симулирано. Подробности: [`docs/radio.md`](../docs/radio.md).
+
+`--android-auto --aa-password ПАРОЛА` включва безжичния Android Auto (Bluetooth услугата и Wi-Fi порта). Подробности: [`docs/android-auto.md`](../docs/android-auto.md).
 
 `--dsp-url ws://127.0.0.1:1234` е адресът на CamillaDSP, а `--no-dsp` изключва управлението му.
 
@@ -191,6 +199,12 @@ sh app/tests/run_dsp_test.sh build /tmp/dsp-test
 
 ```sh
 sh app/tests/run_keypad_test.sh build /tmp/keypad-test
+```
+
+**Безжичен Android Auto:** фалшив BlueZ и фалшив телефон минават обмена по Bluetooth, свързват се по TCP и пробват грешна парола. Иска `dbus-daemon`, `python3-dbus` и `python3-gi`:
+
+```sh
+sh app/tests/run_aa_test.sh build /tmp/aa-test
 ```
 
 **Автоматичен тест на интерфейса:** пуска приложението без екран, натиска бутони и запазва снимки:
