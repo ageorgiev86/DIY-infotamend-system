@@ -86,6 +86,7 @@ QString simulatorActionFor(int qtKey)
     case Qt::Key_F8: return QStringLiteral("pdc");
     case Qt::Key_F9: return QStringLiteral("pdcoff");
     case Qt::Key_F10: return QStringLiteral("esp");
+    case Qt::Key_F11: return QStringLiteral("ignition");
     case Qt::Key_Z: return QStringLiteral("phone:call");
     case Qt::Key_W: return QStringLiteral("phone:msg");
     default: return {};

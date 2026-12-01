@@ -7,6 +7,7 @@
 #include "hw/gpioinput.h"
 #include "hw/keypadlink.h"
 #include "keyinput.h"
+#include "power.h"
 #include "phone/bluezphone.h"
 #include "phone/mockphone.h"
 #include "radio/mocktuner.h"
@@ -17,6 +18,7 @@
 #include "speech.h"
 
 #include <QCommandLineParser>
+#include <QProcess>
 #include <QDir>
 #include <QFile>
 #include <QStandardPaths>
@@ -83,6 +85,16 @@ int main(int argc, char *argv[])
                               QStringLiteral("interface"), QStringLiteral("wlan0"));
     QCommandLineOption aaPort(QStringLiteral("aa-port"), QStringLiteral("TCP port the phone connects to."),
                               QStringLiteral("port"), QStringLiteral("5288"));
+    QCommandLineOption gpioIgnition(QStringLiteral("gpio-ignition"), QStringLiteral("GPIO line of the ignition (ACC) signal."),
+                                    QStringLiteral("line"));
+    QCommandLineOption poweroff(QStringLiteral("poweroff"),
+                                QStringLiteral("Shut the system down when the ignition stays off (systemctl poweroff)."));
+    QCommandLineOption shutdownDelay(QStringLiteral("shutdown-delay"),
+                                     QStringLiteral("Seconds to stay up with the ignition off."), QStringLiteral("seconds"),
+                                     QStringLiteral("600"));
+    QCommandLineOption shutdownCommand(QStringLiteral("shutdown-command"),
+                                       QStringLiteral("Command instead of systemctl poweroff (for tests)."), QStringLiteral("command"));
+    parser.addOptions({ gpioIgnition, poweroff, shutdownDelay, shutdownCommand });
     parser.addOptions({ aaOption, aaSsid, aaPassword, aaIp, aaWifi, aaPort });
     parser.addOptions({ fullscreen, noSimulator, selftest, phoneOption, gpioChip, gpioReverse, gpioLights,
                         gpioActiveHigh, cameraOption, cameraMirror, dspUrl, noDsp, keypadPort,
@@ -190,6 +202,16 @@ int main(int argc, char *argv[])
     };
     gpioSignal(gpioReverse, &CarState::setReverse, "reverse");
     gpioSignal(gpioLights, &CarState::setLights, "lights");
+    gpioSignal(gpioIgnition, &CarState::setIgnition, "ignition");
+
+    // Ignition off: dark screen and no sound at once, shutdown after the delay.
+    QStringList shutdown;
+    if (parser.isSet(shutdownCommand))
+        shutdown = QProcess::splitCommand(parser.value(shutdownCommand));
+    else if (parser.isSet(poweroff))
+        shutdown = { QStringLiteral("systemctl"), QStringLiteral("poweroff") };
+    Power power(&car, parser.value(shutdownDelay).toInt(), shutdown);
+    qmlRegisterSingletonInstance("Rt3Ui", 1, 0, "Power", &power);
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("startFullScreen"), parser.isSet(fullscreen));

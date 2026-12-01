@@ -140,7 +140,9 @@ QtObject {
     function pushSound() {
         Dsp.setSound({ eq: eq, balance: balance, fader: fader, loudness: loudness, loudnessLevel: loudnessLevel })
     }
-    function pushVolume() { Dsp.setVolume(volume, muted) }
+    // no sound while the ignition is off
+    function pushVolume() { Dsp.setVolume(volume, muted || Power.state !== "on") }
+    property Connections power: Connections { target: Power; function onChanged() { audio.pushVolume() } }
     function pushSpeed() { Dsp.setSpeed(Car.vehicle.speed, speedVolume) }
     onEqChanged: pushSound()
     onBalanceChanged: pushSound()

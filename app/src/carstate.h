@@ -16,6 +16,8 @@ class CarState : public QObject
     Q_PROPERTY(bool driving READ driving NOTIFY drivingChanged)
     // Car lights on (from the lights wire): keypad backlight and night mode.
     Q_PROPERTY(bool lights READ lights NOTIFY lightsChanged)
+    // Ignition (ACC) on: from a wire through an optocoupler today, from CAN later.
+    Q_PROPERTY(bool ignition READ ignition NOTIFY ignitionChanged)
     Q_PROPERTY(QVariantMap climate READ climate NOTIFY climateChanged)
     Q_PROPERTY(QVariantMap vehicle READ vehicle NOTIFY vehicleChanged)
     // Parking sensors, left to right, distance in metres; -1 = nothing detected.
@@ -29,10 +31,12 @@ public:
     bool reverse() const { return m_reverse; }
     bool driving() const { return m_driving; }
     bool lights() const { return m_lights; }
+    bool ignition() const { return m_ignition; }
 
     // Inputs from the car (GPIO today, the CAN module later).
     void setReverse(bool on);
     void setLights(bool on);
+    void setIgnition(bool on);
     QVariantMap climate() const;
     QVariantMap vehicle() const;
     QVariantList pdcFront() const;
@@ -41,13 +45,14 @@ public:
 
     // Simulator actions: "reverse", "driving", "drv+", "drv-", "pas+", "pas-",
     // "fan+", "fan-", "auto", "recirc", "fresh", "front", "rear", "dl+", "dr+",
-    // "pdc" (next obstacle scenario), "pdcoff", "esp", "lights".
+    // "pdc" (next obstacle scenario), "pdcoff", "esp", "lights", "ignition".
     Q_INVOKABLE void simulate(const QString &action);
 
 signals:
     void reverseChanged();
     void drivingChanged();
     void lightsChanged();
+    void ignitionChanged();
     void climateChanged();
     void vehicleChanged();
     void pdcChanged();
@@ -73,6 +78,7 @@ private:
     bool m_reverse = false;
     bool m_driving = false;
     bool m_lights = false;
+    bool m_ignition = true;     // on until a wire or the bus says otherwise
     bool m_pdcOff = false;
     bool m_esp = true;
     int m_pdcScenario = 1;

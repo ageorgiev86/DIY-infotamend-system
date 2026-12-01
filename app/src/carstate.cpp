@@ -103,6 +103,14 @@ void CarState::setLights(bool on)
     emit lightsChanged();
 }
 
+void CarState::setIgnition(bool on)
+{
+    if (on == m_ignition)
+        return;
+    m_ignition = on;
+    emit ignitionChanged();
+}
+
 void CarState::simulate(const QString &action)
 {
     Climate &c = m_climate;
@@ -110,6 +118,10 @@ void CarState::simulate(const QString &action)
 
     if (action == QLatin1String("reverse")) {
         setReverse(!m_reverse);
+        return;
+    }
+    if (action == QLatin1String("ignition")) {
+        setIgnition(!m_ignition);
         return;
     }
     if (action == QLatin1String("lights")) {

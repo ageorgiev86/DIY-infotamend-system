@@ -32,6 +32,8 @@ Window {
     readonly property bool phonePairing: Phone.pairing
     readonly property string aaState: AndroidAuto.state
     readonly property string aaPhone: AndroidAuto.phone
+    readonly property string powerState: Power.state
+    property bool standbyInfo: false     // a key pressed with the ignition off: show the countdown
 
     readonly property bool frontObstacle: !Car.pdcOff && Car.pdcFront.some(d => d >= 0)
     readonly property bool frontAuto: frontObstacle && !frontDismissed && !Car.reverse && !cameraManual
@@ -62,6 +64,11 @@ Window {
     }
 
     function handleKey(key, isLong) {
+        if (Power.state !== "on") {               // ignition off: keys only show how long it stays up
+            standbyInfo = true
+            standbyInfoTimer.restart()
+            return
+        }
         if (dark === 2) { dark = 0; return }      // any key wakes the screen
 
         // an incoming call takes the green and red keys before anything else
@@ -272,4 +279,31 @@ Window {
             color: "#3A4250"; font.family: Theme.font; font.pixelSize: 15
         }
     }
+
+    // Ignition off: dark screen, no sound; a key shows the countdown for a moment.
+    Rectangle {
+        objectName: "standby"
+        anchors.fill: parent
+        color: "black"
+        visible: Power.state !== "on"
+        Column {
+            anchors.centerIn: parent
+            spacing: 8
+            visible: win.standbyInfo || Power.state === "shutdown"
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Power.state === "shutdown" ? "Изключване…" : "Запалването е изключено"
+                color: Theme.sub; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: Power.state === "standby"
+                text: "Системата се изключва след " + Math.floor(Power.remaining / 60) + ":" + String(Power.remaining % 60).padStart(2, "0")
+                      + " · при запалване тръгва веднага"
+                color: "#5A6270"; font.family: Theme.font; font.pixelSize: 15
+            }
+        }
+    }
+    Timer { id: standbyInfoTimer; interval: 8000; onTriggered: win.standbyInfo = false }
+    Connections { target: Power; function onChanged() { if (Power.state === "on") win.standbyInfo = false } }
 }

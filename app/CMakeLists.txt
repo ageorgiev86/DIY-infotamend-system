@@ -70,6 +70,7 @@ qt_add_executable(rt3ui
     src/main.cpp
     src/keyinput.cpp
     src/carstate.cpp
+    src/power.cpp
     src/selftest.cpp
     src/speech.cpp
     src/hw/gpioinput.cpp
@@ -136,6 +137,10 @@ add_test(NAME dsp COMMAND tst_dsp)
 qt_add_executable(tst_radio tests/tst_radio.cpp)
 target_link_libraries(tst_radio PRIVATE rt3radio Qt6::Test)
 add_test(NAME radio COMMAND tst_radio)
+qt_add_executable(tst_power tests/tst_power.cpp src/carstate.cpp src/power.cpp)
+target_include_directories(tst_power PRIVATE src)
+target_link_libraries(tst_power PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME power COMMAND tst_power)
 qt_add_executable(tst_aa tests/tst_aa.cpp)
 target_link_libraries(tst_aa PRIVATE rt3aa Qt6::Test)
 add_test(NAME android-auto COMMAND tst_aa)
