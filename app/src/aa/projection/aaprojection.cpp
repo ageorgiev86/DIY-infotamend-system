@@ -7,6 +7,8 @@
 #include <QAudioFormat>
 #include <QAudioSink>
 #include <QAudioSource>
+#include <QGuiApplication>
+#include <QWindow>
 #include <QMediaDevices>
 #include <QMetaObject>
 
@@ -86,10 +88,31 @@ bool AaProjection::start(int fd)
         ::close(fd);
         return false;
     }
+    // The phone's picture follows the panel: 800 x 480 (7" basic), 1280 x 720 or
+    // 1920 x 1080 (7" Full HD). The margins leave the space of our two bars
+    // (80 of every 480 lines) empty, and the density keeps Android Auto's
+    // buttons the same physical size on every panel.
     aa::Display display;
-    display.resolution = 1;              // 800 x 480
-    display.heightMargin = 80;           // the phone draws 800 x 400: the screen without its bars
-    display.dpi = 140;
+    // the app's window (full screen in the car), in physical pixels
+    int lines = 480;
+    if (!QGuiApplication::topLevelWindows().isEmpty()) {
+        const QWindow *w = QGuiApplication::topLevelWindows().first();
+        lines = int(w->height() * w->devicePixelRatio());
+    }
+    if (lines >= 1000) {
+        display.resolution = 3;          // 1920 x 1080
+        display.heightMargin = 180;
+        display.dpi = 315;
+    } else if (lines >= 700) {
+        display.resolution = 2;          // 1280 x 720
+        display.heightMargin = 120;
+        display.dpi = 210;
+    } else {
+        display.resolution = 1;          // 800 x 480
+        display.heightMargin = 80;
+        display.dpi = 140;
+    }
+    qInfo("android auto: asking the phone for %s", display.resolution == 3 ? "1920x1080" : display.resolution == 2 ? "1280x720" : "800x480");
     d->run();
     d->session = std::make_unique<aa::AaSession>(d->io, fd, *d, display, "Citroen C5");
     d->session->setNight(m_night);

@@ -7,8 +7,10 @@ import Rt3Ui
 // Global RT3 keys are handled here; the rest go to the current screen.
 Window {
     id: win
-    width: Theme.screenWidth
-    height: Theme.screenHeight
+    // full screen: the screen's size (in logical pixels, so with QT_SCALE_FACTOR a
+    // Full HD panel shows the same layout, larger and sharper; the width stretches)
+    width: startFullScreen ? Screen.width : Theme.screenWidth
+    height: startFullScreen ? Screen.height : Theme.screenHeight
     visible: true
     visibility: startFullScreen ? Window.FullScreen : Window.Windowed
     color: Theme.bg
