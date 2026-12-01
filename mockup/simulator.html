@@ -378,7 +378,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
     set: { level: 'cat', cat: 0, item: 0, v: { comingHome: true, comingTime: 1, drl: true, ambient: 1, autoLock: true, driverOnly: false, lockBeep: true, foldMirrors: true, tiltMirror: true, autoWipers: true, brightness: 0, units: 0, clock: 0, bt: true, wifi: true, autoConnect: true, readAloud: true } },
     reverse: false, camManual: false, camView: 0, traj: true, beepMuted: false,
     driving: false, dark: 0, volume: 12, muted: false, pop: null,
-    clim: { l: 21.5, r: 22, fan: 3, auto: true, recirc: false, dl: 1, dr: 1, front: false, rear: false }, climHi: null,
+    clim: { l: 21.5, r: 22, fan: 3, auto: true, recirc: false, air: 'auto', dl: 1, dr: 1, front: false, rear: false }, climHi: null,
     car: { esp: true, locked: false, pdcOff: false, hazard: false },
     pdc: 1, pdcDismissed: false
   };
@@ -1403,17 +1403,18 @@ function scene(c, opts) {
       case 'l-': case 'l+': c.l = clamp(c.l + (k === 'l+' ? 0.5 : -0.5), 16, 28); f = 'l'; break;
       case 'r-': case 'r+': c.r = clamp(c.r + (k === 'r+' ? 0.5 : -0.5), 16, 28); f = 'r'; break;
       case 'fan-': case 'fan+': c.fan = clamp(c.fan + (k === 'fan+' ? 1 : -1), 0, 7); c.auto = false; f = 'fan'; break;
-      case 'auto': c.auto = true; c.fan = 3; c.front = false; break;
+      case 'auto': c.auto = true; c.fan = 3; c.front = false; c.air = 'auto'; c.recirc = false; break;
       case 'front': c.front = !c.front; if (c.front) { c.fan = 6; c.auto = false; } break;
       case 'rear': c.rear = !c.rear; break;
-      case 'recirc': c.recirc = true; f = 'recirc'; break;
-      case 'fresh': c.recirc = false; f = 'recirc'; break;
+      // each button switches its mode on; pressed again, back to automatic (the climate chooses)
+      case 'recirc': c.air = c.air === 'recirc' ? 'auto' : 'recirc'; c.recirc = c.air === 'recirc'; f = 'recirc'; break;
+      case 'fresh': c.air = c.air === 'fresh' ? 'auto' : 'fresh'; c.recirc = false; f = 'recirc'; break;
       case 'dl-': case 'dl+': c.dl = (c.dl + (k === 'dl+' ? 1 : DISTS.length - 1)) % DISTS.length; c.auto = false; c.front = false; f = 'dl'; break;
       case 'dr-': case 'dr+': c.dr = (c.dr + (k === 'dr+' ? 1 : DISTS.length - 1)) % DISTS.length; c.auto = false; c.front = false; f = 'dr'; break;
     }
     // on the climate screen the change is highlighted in place, elsewhere a small window shows it
     // recirculation, rear window and AUTO are not in the picture: a small window tells
-    var flag = { recirc: ['Въздух', c.recirc ? 'рециркулация' : 'външен'], rear: ['Задно стъкло', c.rear ? 'включено' : 'изключено'], auto: ['Климатик', 'AUTO'] }[f];
+    var flag = { recirc: ['Въздух', { auto: 'автоматично', recirc: 'рециркулация', fresh: 'външен' }[c.air]], rear: ['Задно стъкло', c.rear ? 'включено' : 'изключено'], auto: ['Климатик', 'AUTO'] }[f];
     if (flag) pop(flag[0], flag[1]);
     else if (activeScreen() === 'clim') { S.climHi = { f: f, until: Date.now() + 1500 }; S.pop = null; }
     else popRaw(climSummary(f), 3000);

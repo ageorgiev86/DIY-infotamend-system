@@ -68,7 +68,8 @@ private:
         double right = 22.0;
         int fan = 3;            // 0..7
         bool autoMode = true;
-        bool recirc = false;
+        // air intake: 0 automatic (the climate chooses), 1 recirculation, 2 outside air
+        int air = 0;
         int distLeft = 1;       // index into the air direction list
         int distRight = 1;
         bool frontDefrost = false;

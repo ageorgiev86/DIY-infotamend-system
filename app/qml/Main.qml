@@ -201,7 +201,7 @@ Window {
         function onClimateEvent(field) {
             // recirculation, rear window and AUTO are not in the climate picture
             const c = Car.climate
-            const flag = ({ recirc: ["Въздух", c.recirc ? "рециркулация" : "външен"],
+            const flag = ({ recirc: ["Въздух", ({ auto: "автоматично", recirc: "рециркулация", fresh: "външен" })[c.air]],
                             rear: ["Задно стъкло", c.rearDefrost ? "включено" : "изключено"],
                             auto: ["Климатик", "AUTO"] })[field]
             if (flag) {

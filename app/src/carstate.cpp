@@ -47,7 +47,8 @@ QVariantMap CarState::climate() const
         { QStringLiteral("right"), c.right },
         { QStringLiteral("fan"), c.fan },
         { QStringLiteral("auto"), c.autoMode },
-        { QStringLiteral("recirc"), c.recirc },
+        { QStringLiteral("recirc"), c.air == 1 },
+        { QStringLiteral("air"), c.air == 1 ? QStringLiteral("recirc") : c.air == 2 ? QStringLiteral("fresh") : QStringLiteral("auto") },
         { QStringLiteral("distLeft"), c.frontDefrost ? QStringLiteral("стъкло") : kAirDirections.at(c.distLeft) },
         { QStringLiteral("distRight"), c.frontDefrost ? QStringLiteral("стъкло") : kAirDirections.at(c.distRight) },
         { QStringLiteral("frontDefrost"), c.frontDefrost },
@@ -166,9 +167,12 @@ void CarState::simulate(const QString &action)
         c.autoMode = true;
         c.fan = 3;
         c.frontDefrost = false;
+        c.air = 0;
         field = QStringLiteral("auto");
     } else if (action == QLatin1String("recirc") || action == QLatin1String("fresh")) {
-        c.recirc = action == QLatin1String("recirc");
+        // each button switches its mode on; pressed again, back to automatic
+        const int mode = action == QLatin1String("recirc") ? 1 : 2;
+        c.air = c.air == mode ? 0 : mode;
         field = QStringLiteral("recirc");
     } else if (action == QLatin1String("front")) {
         c.frontDefrost = !c.frontDefrost;
