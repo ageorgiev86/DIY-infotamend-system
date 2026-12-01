@@ -1,0 +1,238 @@
+#!/bin/bash
+# Installs rt3ui on Raspberry Pi OS Bookworm (Zero 2 W for the tests, later CM4).
+# Run as the normal user from inside the cloned repository:
+#
+#   bash app/deploy/install.sh                 everything except the two below
+#   bash app/deploy/install.sh --aasdk         + Android Auto picture/sound (builds aasdk, ~1 h on a Zero 2 W)
+#   bash app/deploy/install.sh --hotspot PASS  + the Wi-Fi network for wireless Android Auto
+#                                                (from the next start the Pi is no longer on your home Wi-Fi)
+#   bash app/deploy/install.sh --update        only: git pull, build, restart
+#   bash app/deploy/install.sh --dry-run ...   print the commands without running them
+#
+# Safe to run again: every step checks what is already done.
+set -euo pipefail
+
+AASDK=0
+HOTSPOT_PASS=""
+UPDATE=0
+DRY=0
+SSID="C5-AndroidAuto"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --aasdk) AASDK=1 ;;
+        --hotspot) HOTSPOT_PASS="${2:-}"; shift ;;
+        --ssid) SSID="${2:-}"; shift ;;
+        --update) UPDATE=1 ;;
+        --dry-run) DRY=1 ;;
+        -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+        *) echo "unknown option: $1 (see --help)"; exit 1 ;;
+    esac
+    shift
+done
+
+REPO=$(cd "$(dirname "$0")/../.." && pwd)
+BUILD="$REPO/build"
+CFG="$HOME/.config"
+STEP=0
+
+say() { STEP=$((STEP + 1)); printf '\n\033[1;34m[%d] %s\033[0m\n' "$STEP" "$*"; }
+note() { printf '    %s\n' "$*"; }
+run() { if [ $DRY = 1 ]; then printf '    $ %s\n' "$*"; else "$@"; fi; }
+# write a file (with sudo if it is outside $HOME) only when its content changes
+put() {
+    local path=$1 content=$2
+    if [ -f "$path" ] && [ "$(cat "$path")" = "$content" ]; then note "unchanged: $path"; return; fi
+    if [ $DRY = 1 ]; then note "would write $path"; return; fi
+    if [[ "$path" == "$HOME"/* ]]; then mkdir -p "$(dirname "$path")"; printf '%s\n' "$content" > "$path"
+    else sudo mkdir -p "$(dirname "$path")"; printf '%s\n' "$content" | sudo tee "$path" > /dev/null; fi
+    note "written: $path"
+}
+
+# ---------------------------------------------------------------- checks
+
+if [ "$(id -u)" = 0 ]; then echo "Run as your normal user, not with sudo (the script calls sudo itself)."; exit 1; fi
+if [ ! -f "$REPO/app/CMakeLists.txt" ]; then echo "Run it from the cloned repository (app/CMakeLists.txt not found)."; exit 1; fi
+. /etc/os-release
+if [ "${VERSION_CODENAME:-}" != "bookworm" ]; then
+    echo "Warning: made for Raspberry Pi OS Bookworm, this is '${PRETTY_NAME:-unknown}'."
+fi
+MODEL="not a Raspberry Pi"
+[ -r /proc/device-tree/model ] && MODEL=$(tr -d '\0' < /proc/device-tree/model)
+MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+JOBS=$([ "$MEM_MB" -lt 1500 ] && echo 2 || echo 4)
+echo "rt3ui install: $MODEL, ${MEM_MB} MB, repository $REPO"
+
+build_app() {
+    say "Build the app"
+    run cmake -S "$REPO/app" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release
+    run cmake --build "$BUILD" -j"$JOBS"
+}
+
+if [ $UPDATE = 1 ]; then
+    say "Update"
+    run git -C "$REPO" pull --ff-only
+    build_app
+    run systemctl --user restart rt3ui
+    echo; echo "Updated and restarted."
+    exit 0
+fi
+
+# ---------------------------------------------------------------- 1. packages
+
+say "Packages (apt)"
+PKGS=(git cmake g++ pkg-config
+      qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-websockets-dev qt6-serialport-dev
+      qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtqml-workerscript qml6-module-qtmultimedia
+      gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
+      libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      fonts-inter espeak-ng
+      bluez bluez-obexd ofono pipewire pipewire-audio wireplumber libspa-0.2-bluetooth
+      i2c-tools alsa-utils curl python3)
+MISSING=()
+for p in "${PKGS[@]}"; do dpkg -s "$p" > /dev/null 2>&1 || MISSING+=("$p"); done
+if [ ${#MISSING[@]} -gt 0 ]; then
+    run sudo apt-get update
+    run sudo apt-get install -y "${MISSING[@]}"
+else
+    note "all installed"
+fi
+
+# ---------------------------------------------------------------- 2. swap for building on 512 MB
+
+if [ "$MEM_MB" -lt 1500 ] && [ -f /etc/dphys-swapfile ]; then
+    say "Swap 1 GB (building needs it on ${MEM_MB} MB)"
+    if grep -q '^CONF_SWAPSIZE=1024' /etc/dphys-swapfile; then note "already 1 GB"
+    else
+        run sudo sed -i 's/^#\?CONF_SWAPSIZE=.*/CONF_SWAPSIZE=1024/' /etc/dphys-swapfile
+        run sudo systemctl restart dphys-swapfile
+    fi
+fi
+
+# ---------------------------------------------------------------- 3. hardware interfaces and rights
+
+say "UART (keypad), I2C (radio), user groups"
+if command -v raspi-config > /dev/null; then
+    run sudo raspi-config nonint do_i2c 0           # 0 = on
+    run sudo raspi-config nonint do_serial_cons 1   # no login console on the serial port
+    run sudo raspi-config nonint do_serial_hw 0     # serial port hardware on
+else
+    note "no raspi-config: turn on I2C and the serial port by hand"
+fi
+for g in video render input gpio i2c dialout bluetooth audio; do
+    if getent group "$g" > /dev/null && ! id -nG "$USER" | tr ' ' '\n' | grep -qx "$g"; then
+        run sudo usermod -aG "$g" "$USER"
+    fi
+done
+
+# ---------------------------------------------------------------- 4. Bluetooth calls through oFono
+
+say "Bluetooth: calls through oFono, rights"
+put /etc/wireplumber/bluetooth.lua.d/60-rt3ui.lua 'bluez_monitor.properties["bluez5.hfphsp-backend"] = "ofono"'
+put /etc/dbus-1/system.d/rt3ui-ofono.conf "$(sed "s/USERNAME/$USER/" "$REPO/app/deploy/rt3ui-ofono.conf")"
+run sudo systemctl reload dbus || true
+run sudo systemctl enable --now ofono
+
+# ---------------------------------------------------------------- 5. sound processing
+
+say "Sound: virtual sound card for CamillaDSP"
+put /etc/modules-load.d/snd-aloop.conf 'snd-aloop'
+run sudo modprobe snd-aloop || note "snd-aloop not loaded now; it will be after a restart"
+
+say "CamillaDSP"
+if [ -x "$HOME/camilladsp/camilladsp" ]; then
+    note "already in ~/camilladsp ($("$HOME/camilladsp/camilladsp" --version 2>/dev/null || echo '?'))"
+else
+    URL=$(curl -fsSL https://api.github.com/repos/HEnquist/camilladsp/releases/latest 2>/dev/null \
+          | grep -o '"browser_download_url": *"[^"]*linux-aarch64[^"]*\.tar\.gz"' | head -1 | cut -d'"' -f4 || true)
+    # the version tested with (if GitHub's API does not answer)
+    [ -n "$URL" ] || URL="https://github.com/HEnquist/camilladsp/releases/download/v4.1.3/camilladsp-linux-aarch64.tar.gz"
+    if [ -n "$URL" ]; then
+        note "downloading $URL"
+        run mkdir -p "$HOME/camilladsp"
+        if [ $DRY = 0 ]; then curl -fsSL "$URL" | tar -xz -C "$HOME/camilladsp"; fi
+    else
+        note "could not find the download; get the linux-aarch64 build from github.com/HEnquist/camilladsp/releases into ~/camilladsp/"
+    fi
+fi
+[ -f "$CFG/camilladsp/camilladsp.yml" ] || put "$CFG/camilladsp/camilladsp.yml" "$(cat "$REPO/app/deploy/camilladsp.yml")"
+
+# ---------------------------------------------------------------- 6. Android Auto picture and sound (optional, long)
+
+if [ $AASDK = 1 ]; then
+    say "aasdk for Android Auto (this takes a while)"
+    if [ -f /usr/local/lib/cmake/aasdk/aasdkConfig.cmake ]; then note "already installed"
+    else
+        run sudo apt-get install -y libboost-system-dev libboost-log-dev libusb-1.0-0-dev libssl-dev \
+            libprotobuf-dev protobuf-compiler libabsl-dev
+        SRC="$HOME/src/aasdk"
+        [ -d "$SRC" ] || run git clone --depth 1 https://github.com/opencardev/aasdk.git "$SRC"
+        run cmake -S "$SRC" -B "$SRC/build" -DCMAKE_BUILD_TYPE=Release -DSKIP_BUILD_PROTOBUF=ON -DSKIP_BUILD_ABSL=ON
+        run cmake --build "$SRC/build" -j"$([ "$MEM_MB" -lt 1500 ] && echo 1 || echo 3)"
+        run sudo cmake --install "$SRC/build"
+        run sudo ldconfig
+    fi
+fi
+
+# ---------------------------------------------------------------- 7. build
+
+build_app
+
+# ---------------------------------------------------------------- 8. settings and autostart
+
+say "Settings (~/.config/rt3ui.env) and autostart"
+ENV="$CFG/rt3ui.env"
+if [ ! -f "$ENV" ]; then
+    put "$ENV" "# Options for rt3ui; after a change: systemctl --user restart rt3ui
+# Bench test: two buttons to GND on GPIO 17 (reverse) and 27 (lights).
+RT3UI_OPTIONS=--gpio-reverse 17 --gpio-lights 27
+# 7\" Full HD panel: uncomment. 1024x600: 1.25, 1280x720: 1.5, 1920x1200: 2.4
+#QT_SCALE_FACTOR=2.25
+# Add when connected:  --keypad /dev/serial0
+#   --radio tef6686 --radio-patch $CFG/rt3ui/tef-patch.bin --radio-lut $CFG/rt3ui/tef-lut.bin
+#   --android-auto --aa-ssid $SSID --aa-password PASSWORD
+#   --camera-mirror"
+else
+    note "kept your $ENV"
+fi
+SERVICE=$(sed "s#%h/diy-infotamend-system#$REPO#g" "$REPO/app/deploy/rt3ui.service")
+put "$CFG/systemd/user/rt3ui.service" "$SERVICE"
+put "$CFG/systemd/user/camilladsp.service" "$(cat "$REPO/app/deploy/camilladsp.service")"
+run systemctl --user daemon-reload
+run systemctl --user enable rt3ui
+[ -x "$HOME/camilladsp/camilladsp" ] && run systemctl --user enable camilladsp
+run sudo loginctl enable-linger "$USER"
+
+# ---------------------------------------------------------------- 9. Wi-Fi network for Android Auto (optional)
+
+if [ -n "$HOTSPOT_PASS" ]; then
+    say "Wi-Fi network '$SSID' for wireless Android Auto"
+    if [ ${#HOTSPOT_PASS} -lt 8 ]; then echo "The Wi-Fi password needs at least 8 characters."; exit 1; fi
+    BAND="bg"; CHANNEL=""
+    if [[ "$MODEL" == *"Compute Module 4"* ]]; then BAND=a; CHANNEL="802-11-wireless.channel 36"; fi
+    if nmcli -t -f NAME con show 2>/dev/null | grep -qx aa-hotspot; then note "already set up (aa-hotspot)"
+    else
+        # shellcheck disable=SC2086
+        run sudo nmcli con add type wifi ifname wlan0 con-name aa-hotspot autoconnect yes \
+            ssid "$SSID" mode ap 802-11-wireless.band $BAND $CHANNEL \
+            ipv4.method shared ipv4.addresses 10.0.0.1/24 \
+            wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$HOTSPOT_PASS" \
+            connection.autoconnect-priority 100
+    fi
+    if [ $DRY = 0 ] && ! grep -q -- '--android-auto' "$ENV"; then
+        sed -i "s|^RT3UI_OPTIONS=\(.*\)|RT3UI_OPTIONS=\1 --android-auto --aa-ssid $SSID --aa-password $HOTSPOT_PASS|" "$ENV"
+        note "added --android-auto to $ENV"
+    fi
+    note "From the next start the Pi makes the '$SSID' network instead of joining your home Wi-Fi."
+    note "SSH then: connect the computer to '$SSID' and use  ssh $USER@10.0.0.1"
+fi
+
+# ---------------------------------------------------------------- done
+
+echo
+echo "Done. Restart the Pi:  sudo reboot"
+echo "After the restart the app starts by itself on the screen."
+echo "  logs:     journalctl --user -u rt3ui -f"
+echo "  options:  $ENV  (then: systemctl --user restart rt3ui)"
+echo "  update:   bash app/deploy/install.sh --update"
+echo "  problem:  bash app/deploy/report.sh  and send me the file it makes"
+echo "Tests to do, in order: docs/test-plan.md"

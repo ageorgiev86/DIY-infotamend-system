@@ -13,6 +13,22 @@
 - USB клавиатура и **OTG адаптер** micro-USB → USB-A. Портът за данни е средният, с надпис USB, а не PWR
 - по желание USB хъб, ако ще връзвате още нещо
 
+## Бърза инсталация
+
+Всички стъпки по-долу ги прави един скрипт. Може да се пуска многократно без вреда:
+
+```sh
+git clone https://github.com/ageorgiev86/diy-infotamend-system.git
+cd diy-infotamend-system
+bash app/deploy/install.sh            # всичко освен Android Auto
+bash app/deploy/install.sh --aasdk    # + картината на Android Auto (около час)
+bash app/deploy/install.sh --hotspot ПАРОЛА   # + Wi-Fi мрежата за безжичния Android Auto
+bash app/deploy/install.sh --update   # обновяване: git pull, сглобяване, рестарт
+bash app/deploy/report.sh             # при проблем: събира всичко за мен в един файл
+```
+
+Тестовете по ред са в [`test-plan.md`](test-plan.md). Стъпките по-долу обясняват какво прави скриптът и как се прави на ръка.
+
 ## 1. Система
 
 1. С **Raspberry Pi Imager** запишете **Raspberry Pi OS Lite (64-bit)** на картата. Версия Bookworm е с Qt 6.4, точно като тази, на която е проверено приложението.
