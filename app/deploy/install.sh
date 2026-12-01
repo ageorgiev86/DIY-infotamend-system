@@ -6,6 +6,7 @@
 #   bash app/deploy/install.sh --aasdk         + Android Auto picture/sound (builds aasdk, ~1 h on a Zero 2 W)
 #   bash app/deploy/install.sh --hotspot PASS  + the Wi-Fi network for wireless Android Auto
 #                                                (from the next start the Pi is no longer on your home Wi-Fi)
+#   bash app/deploy/install.sh --can 8000000   + CAN module (MCP2515, crystal in Hz) for recording the bus
 #   bash app/deploy/install.sh --update        only: git pull, build, restart
 #   bash app/deploy/install.sh --dry-run ...   print the commands without running them
 #
@@ -14,6 +15,7 @@ set -euo pipefail
 
 AASDK=0
 HOTSPOT_PASS=""
+CAN_OSC=""
 UPDATE=0
 DRY=0
 SSID="C5-AndroidAuto"
@@ -22,9 +24,10 @@ while [ $# -gt 0 ]; do
         --aasdk) AASDK=1 ;;
         --hotspot) HOTSPOT_PASS="${2:-}"; shift ;;
         --ssid) SSID="${2:-}"; shift ;;
+        --can) CAN_OSC="${2:-}"; shift ;;
         --update) UPDATE=1 ;;
         --dry-run) DRY=1 ;;
-        -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
         *) echo "unknown option: $1 (see --help)"; exit 1 ;;
     esac
     shift
@@ -181,6 +184,21 @@ if [ $AASDK = 1 ]; then
         run sudo cmake --install "$SRC/build"
         run sudo ldconfig
     fi
+fi
+
+# ---------------------------------------------------------------- 6b. CAN module (optional)
+
+if [ -n "$CAN_OSC" ]; then
+    say "CAN module MCP2515 (crystal $CAN_OSC Hz, interrupt GPIO 25)"
+    case "$CAN_OSC" in 8000000|12000000|16000000|20000000) ;; *) echo "--can wants the crystal in Hz: 8000000, 12000000 or 16000000"; exit 1 ;; esac
+    BOOTCFG=/boot/firmware/config.txt
+    [ -f "$BOOTCFG" ] || BOOTCFG=/boot/config.txt
+    if grep -q '^dtoverlay=mcp2515-can0' "$BOOTCFG" 2>/dev/null; then note "already in $BOOTCFG"
+    else
+        run sudo sh -c "printf '\n# CAN module for rt3ui\ndtparam=spi=on\ndtoverlay=mcp2515-can0,oscillator=$CAN_OSC,interrupt=25\n' >> $BOOTCFG"
+    fi
+    dpkg -s can-utils > /dev/null 2>&1 || run sudo apt-get install -y can-utils
+    note "after the restart: python3 app/tools/can_record.py --detect  (docs/can-sniffing.md)"
 fi
 
 # ---------------------------------------------------------------- 7. build

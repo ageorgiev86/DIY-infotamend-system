@@ -152,6 +152,7 @@ endif()
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
     add_test(NAME tef-patch-tool COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_tef_patch.py)
+    add_test(NAME can-tools COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_can_tools.py)
 endif()
 
 # Keypad firmware: its core and the whole sketch, simulated on the PC
