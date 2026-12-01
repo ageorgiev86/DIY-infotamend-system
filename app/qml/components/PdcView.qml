@@ -1,12 +1,10 @@
 import QtQuick
 import Rt3Ui
-import "../images/pdc/pieces.js" as Pdc
+import "pdcarcs.js" as Arcs
 
-// 8-zone parking sensor view made from the parking sensor picture
-// (mockup/source/parktronic.jpg), cut into the car and its arc pieces by
-// app/tools/pdc_slices.py. 4 sensors in front and 4 behind, each with red
-// (near), orange and green (far) pieces. The pieces light from the outside in
-// up to the obstacle's distance; the rest stay dim.
+// 8-zone parking sensor view: the car (from the photo, mockup/source/c5-top.png,
+// made by app/tools/pdc_car.py) with 5 coloured bands per sensor drawn round it
+// (pdcarcs.js). Lit bands glow; the others stay dim; grey when switched off.
 Item {
     id: view
     property var front: [-1, -1, -1, -1]
@@ -14,57 +12,57 @@ Item {
     property bool off: false
     property bool showPath: false
 
-    readonly property var pdc: Pdc.data
-    readonly property real s: Math.min(width / pdc.size[0], height / pdc.size[1])
+    readonly property real s: Math.min(width / Arcs.W, height / Arcs.H)
+    readonly property real ox: (width - Arcs.W * s) / 2
+    readonly property real oy: (height - Arcs.H * s) / 2
 
-    // 0 red, 1 orange, 2 green: the closest band the obstacle is in; 3 = nothing
-    function hitLevel(d, sensor) {
-        if (d < 0) return 3
-        const range = (sensor === 0 || sensor === 3) ? 0.9 : 1.5
-        return Math.max(0, Math.min(2, Math.floor(d / range * 3)))
-    }
-
-    Item {
-        id: art
-        width: view.pdc.size[0]; height: view.pdc.size[1]
-        anchors.centerIn: parent
-        scale: view.s
-
-        // the way back, behind the car
-        Rectangle {
-            visible: view.showPath
-            x: view.pdc.car.x + view.pdc.car.w * 0.18
-            y: view.pdc.car.y + view.pdc.car.h - 8
-            width: view.pdc.car.w * 0.64
-            height: art.height - y
-            gradient: Gradient {
-                GradientStop { position: 0; color: "#80FF9F43" }
-                GradientStop { position: 1; color: "#00FF9F43" }
+    Canvas {
+        id: canvas
+        anchors.fill: parent
+        onPaint: {
+            const ctx = getContext("2d")
+            ctx.reset()
+            ctx.translate(view.ox, view.oy)
+            ctx.scale(view.s, view.s)
+            if (view.showPath) {
+                const c = Arcs.CAR
+                const g = ctx.createLinearGradient(0, c.y + c.h - 6, 0, Arcs.H)
+                g.addColorStop(0, "rgba(255,159,67,0.5)")
+                g.addColorStop(1, "rgba(255,159,67,0)")
+                ctx.fillStyle = g
+                ctx.fillRect(c.x + c.w * 0.2, c.y + c.h - 6, c.w * 0.6, Arcs.H - c.y - c.h + 6)
+            }
+            for (const p of Arcs.sectors(view.front, view.rear, view.off)) {
+                ctx.save()
+                ctx.globalAlpha = p.dim ? 0.14 : 1
+                if (p.lit) {
+                    ctx.shadowColor = p.color
+                    ctx.shadowBlur = 10 * view.s
+                }
+                ctx.beginPath()
+                ctx.arc(p.cx, p.cy, p.r2, p.a1 * Math.PI / 180, p.a2 * Math.PI / 180, false)
+                ctx.arc(p.cx, p.cy, p.r1, p.a2 * Math.PI / 180, p.a1 * Math.PI / 180, true)
+                ctx.closePath()
+                ctx.fillStyle = p.color
+                ctx.fill()
+                ctx.restore()
             }
         }
-
-        Image {
-            visible: view.off
-            source: "../images/pdc/off.png"
-            smooth: true; mipmap: true
-        }
-
-        Repeater {
-            model: view.off ? [] : view.pdc.pieces
-            Image {
-                required property var modelData
-                x: modelData.x; y: modelData.y
-                source: "../images/pdc/" + modelData.file
-                smooth: true; mipmap: true
-                readonly property real dist: (modelData.end === "f" ? view.front : view.rear)[modelData.sensor]
-                opacity: modelData.level >= view.hitLevel(dist, modelData.sensor) ? 1 : 0.16
-            }
-        }
-
-        Image {
-            x: view.pdc.car.x; y: view.pdc.car.y
-            source: "../images/pdc/" + view.pdc.car.file
-            smooth: true; mipmap: true
-        }
     }
+
+    Image {
+        x: view.ox + Arcs.CAR.x * view.s
+        y: view.oy + Arcs.CAR.y * view.s
+        width: Arcs.CAR.w * view.s
+        height: Arcs.CAR.h * view.s
+        source: "../images/pdc-car.png"
+        smooth: true; mipmap: true
+    }
+
+    onFrontChanged: canvas.requestPaint()
+    onRearChanged: canvas.requestPaint()
+    onOffChanged: canvas.requestPaint()
+    onShowPathChanged: canvas.requestPaint()
+    onWidthChanged: canvas.requestPaint()
+    onHeightChanged: canvas.requestPaint()
 }

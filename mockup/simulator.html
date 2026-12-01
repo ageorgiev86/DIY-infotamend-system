@@ -437,27 +437,65 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
   }
   function go(scr) { if (scr !== S.screen) { S.prev = S.screen; S.screen = scr; } }
 
-  /* 8-zone parktronic made from the parking sensor picture (mockup/source/parktronic.jpg),
-     cut into the car and its arc pieces by app/tools/pdc_slices.py (images in img/pdc/).
-     Each sensor has red (near), orange and green (far) pieces; they light from the
-     outside in up to the obstacle's distance, the rest stay dim. Same as PdcView.qml. */
-  var PDC = {"size":[419,630],"car":{"file":"car.png","x":112,"y":85,"w":197,"h":415},"pieces":[{"file":"seg-00.png","x":4,"y":533,"w":115,"h":92,"end":"r","sensor":0,"level":2},{"file":"seg-01.png","x":25,"y":63,"w":59,"h":110,"end":"f","sensor":0,"level":2},{"file":"seg-02.png","x":31,"y":521,"w":96,"h":76,"end":"r","sensor":0,"level":2},{"file":"seg-03.png","x":49,"y":80,"w":51,"h":94,"end":"f","sensor":0,"level":2},{"file":"seg-04.png","x":50,"y":507,"w":88,"h":71,"end":"r","sensor":0,"level":1},{"file":"seg-05.png","x":67,"y":90,"w":51,"h":87,"end":"f","sensor":0,"level":1},{"file":"seg-06.png","x":69,"y":497,"w":77,"h":60,"end":"r","sensor":0,"level":1},{"file":"seg-07.png","x":79,"y":4,"w":129,"h":62,"end":"f","sensor":1,"level":2},{"file":"seg-08.png","x":213,"y":4,"w":128,"h":62,"end":"f","sensor":2,"level":2},{"file":"seg-09.png","x":90,"y":106,"w":43,"h":72,"end":"f","sensor":0,"level":0},{"file":"seg-10.png","x":94,"y":489,"w":59,"h":46,"end":"r","sensor":0,"level":0},{"file":"seg-11.png","x":95,"y":27,"w":113,"h":55,"end":"f","sensor":1,"level":2},{"file":"seg-12.png","x":213,"y":27,"w":112,"h":55,"end":"f","sensor":2,"level":2},{"file":"seg-13.png","x":108,"y":46,"w":100,"h":53,"end":"f","sensor":1,"level":1},{"file":"seg-14.png","x":213,"y":46,"w":98,"h":54,"end":"f","sensor":2,"level":1},{"file":"seg-15.png","x":125,"y":66,"w":83,"h":47,"end":"f","sensor":1,"level":0},{"file":"seg-16.png","x":213,"y":66,"w":82,"h":48,"end":"f","sensor":2,"level":0},{"file":"seg-17.png","x":130,"y":587,"w":78,"h":27,"end":"r","sensor":1,"level":2},{"file":"seg-18.png","x":213,"y":587,"w":76,"h":27,"end":"r","sensor":2,"level":2},{"file":"seg-19.png","x":135,"y":562,"w":73,"h":32,"end":"r","sensor":1,"level":1},{"file":"seg-20.png","x":213,"y":562,"w":71,"h":31,"end":"r","sensor":2,"level":1},{"file":"seg-21.png","x":143,"y":541,"w":65,"h":31,"end":"r","sensor":1,"level":1},{"file":"seg-22.png","x":213,"y":541,"w":63,"h":31,"end":"r","sensor":2,"level":1},{"file":"seg-23.png","x":152,"y":521,"w":56,"h":29,"end":"r","sensor":1,"level":0},{"file":"seg-24.png","x":213,"y":522,"w":55,"h":27,"end":"r","sensor":2,"level":0},{"file":"seg-25.png","x":266,"y":489,"w":59,"h":46,"end":"r","sensor":3,"level":0},{"file":"seg-26.png","x":274,"y":498,"w":75,"h":60,"end":"r","sensor":3,"level":1},{"file":"seg-27.png","x":282,"y":509,"w":87,"h":69,"end":"r","sensor":3,"level":1},{"file":"seg-28.png","x":287,"y":107,"w":44,"h":72,"end":"f","sensor":3,"level":0},{"file":"seg-29.png","x":293,"y":522,"w":95,"h":74,"end":"r","sensor":3,"level":2},{"file":"seg-30.png","x":301,"y":534,"w":114,"h":92,"end":"r","sensor":3,"level":2},{"file":"seg-31.png","x":303,"y":92,"w":49,"h":86,"end":"f","sensor":3,"level":1},{"file":"seg-32.png","x":321,"y":80,"w":51,"h":95,"end":"f","sensor":3,"level":2},{"file":"seg-33.png","x":337,"y":65,"w":60,"h":109,"end":"f","sensor":3,"level":2}]};
-  function pdcSVG(w, h, showPath) {
-    var sc = curScn(), cl = pdcClosest(), W = PDC.size[0], H = PDC.size[1], car = PDC.car;
-    var out = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Парктроник: ' + (cl ? 'най-близо ' + fmtM(cl.d) + ' ' + cl.side : 'няма препятствия') + '">';
-    if (showPath) out += '<defs><linearGradient id="pdcPath" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9F43" stop-opacity=".5"/><stop offset="1" stop-color="#FF9F43" stop-opacity="0"/></linearGradient></defs>' +
-      '<rect x="' + (car.x + car.w * 0.18) + '" y="' + (car.y + car.h - 8) + '" width="' + (car.w * 0.64) + '" height="' + (H - car.y - car.h + 8) + '" fill="url(#pdcPath)"/>';
-    if (S.car.pdcOff) {
-      out += '<image href="img/pdc/off.png" x="0" y="0" width="' + W + '" height="' + H + '"/>';
-    } else {
-      PDC.pieces.forEach(function (p) {
-        var d = (p.end === 'f' ? sc.f : sc.r)[p.sensor];
-        var range = p.sensor === 0 || p.sensor === 3 ? 0.9 : 1.5;
-        var hit = d == null ? 3 : clamp(Math.floor(d / range * 3), 0, 2);
-        out += '<image href="img/pdc/' + p.file + '" x="' + p.x + '" y="' + p.y + '" width="' + p.w + '" height="' + p.h + '" opacity="' + (p.level >= hit ? 1 : 0.16) + '"/>';
-      });
+  /* PDC ARCS begin: copy of app/qml/components/pdcarcs.js */
+  var ARCS = (function () {
+// Parking sensor arcs round the car picture (images/pdc-car.png), in a
+// 300 x 400 space. 4 sensors in front and 4 behind (left to right), each with
+// 5 bands from red (near, inner) to green (far, outer). The bands light from
+// the outside in up to the obstacle's band; the rest stay dim.
+// PdcView.qml draws them on a Canvas; mockup/simulator.html has a copy
+// (between PDC ARCS markers) that draws them as SVG.
+
+var W = 300, H = 400;
+var CAR = { x: 95, y: 78, w: 110, h: 244 };
+var COLORS = ["#E3261F", "#F05A1E", "#F7931E", "#E8D51E", "#3EC93A"];   // inner (near) to outer (far)
+var BANDS = 5, R0 = 66, THICK = 9, GAP = 3;
+var ENDS = {
+    f: { cx: 150, cy: 135, ang: [[180, 222], [226, 268], [272, 314], [318, 360]] },
+    r: { cx: 150, cy: 265, ang: [[138, 180], [92, 134], [46, 88], [0, 42]] }
+};
+
+// band of the obstacle: 0 (red) .. 4 (green); BANDS when nothing is seen
+function hit(d, sensor) {
+    if (d === null || d === undefined || d < 0) return BANDS;
+    var range = (sensor === 0 || sensor === 3) ? 0.9 : 1.5;
+    return Math.max(0, Math.min(BANDS - 1, Math.floor(d / range * BANDS)));
+}
+
+// front, rear: 4 distances each in metres (-1 or null = nothing); off: switched off
+function sectors(front, rear, off) {
+    var out = [];
+    var lists = { f: front, r: rear };
+    for (var end in ENDS) {
+        var e = ENDS[end];
+        for (var i = 0; i < 4; i++) {
+            var h = hit(lists[end][i], i);
+            for (var b = 0; b < BANDS; b++) {
+                var r1 = R0 + b * (THICK + GAP);
+                out.push({ cx: e.cx, cy: e.cy, a1: e.ang[i][0], a2: e.ang[i][1], r1: r1, r2: r1 + THICK,
+                           color: off ? "#2A313B" : COLORS[b], lit: !off && b >= h, dim: !off && b < h });
+            }
+        }
     }
-    out += '<image href="img/pdc/' + car.file + '" x="' + car.x + '" y="' + car.y + '" width="' + car.w + '" height="' + car.h + '"/>';
+    return out;
+}
+  return { W: W, H: H, CAR: CAR, sectors: sectors };
+  })();
+  /* PDC ARCS end */
+  /* 8-zone parktronic: the car from the photo (img/pdc-car.png, made by app/tools/pdc_car.py)
+     with 5 coloured bands per sensor drawn round it. Same as PdcView.qml. */
+  function pdcSVG(w, h, showPath) {
+    var sc = curScn(), cl = pdcClosest(), car = ARCS.CAR;
+    var out = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + ARCS.W + ' ' + ARCS.H + '" role="img" aria-label="Парктроник: ' + (cl ? 'най-близо ' + fmtM(cl.d) + ' ' + cl.side : 'няма препятствия') + '">' +
+      '<defs><filter id="pdcGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+      '<linearGradient id="pdcPath" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9F43" stop-opacity=".5"/><stop offset="1" stop-color="#FF9F43" stop-opacity="0"/></linearGradient></defs>';
+    if (showPath) out += '<rect x="' + (car.x + car.w * 0.2) + '" y="' + (car.y + car.h - 6) + '" width="' + (car.w * 0.6) + '" height="' + (ARCS.H - car.y - car.h + 6) + '" fill="url(#pdcPath)"/>';
+    function pt(p, r, a) { var t = a * Math.PI / 180; return (p.cx + r * Math.cos(t)).toFixed(1) + ' ' + (p.cy + r * Math.sin(t)).toFixed(1); }
+    ARCS.sectors(sc.f, sc.r, S.car.pdcOff).forEach(function (p) {
+      out += '<path d="M' + pt(p, p.r2, p.a1) + 'A' + p.r2 + ' ' + p.r2 + ' 0 0 1 ' + pt(p, p.r2, p.a2) + 'L' + pt(p, p.r1, p.a2) +
+        'A' + p.r1 + ' ' + p.r1 + ' 0 0 0 ' + pt(p, p.r1, p.a1) + 'Z" fill="' + p.color + '"' + (p.dim ? ' opacity=".14"' : '') + (p.lit ? ' filter="url(#pdcGlow)"' : '') + '/>';
+    });
+    out += '<image href="img/pdc-car.png" x="' + car.x + '" y="' + car.y + '" width="' + car.w + '" height="' + car.h + '"/>';
     return out + '</svg>';
   }
 
