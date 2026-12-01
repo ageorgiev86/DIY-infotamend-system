@@ -9,8 +9,8 @@
 // ---------------------------------------------------------------- Arduino stand-in
 enum { LOW = 0, HIGH = 1, INPUT = 0, OUTPUT = 1, INPUT_PULLUP = 2 };
 enum : uint8_t {
-    PA0 = 1, PA1, PA2, PA3, PA8, PA9,
-    PB3, PB4, PB5, PB6, PB7, PB8, PB9, PB10, PB12, PB13, PB14, PB15,
+    PA0 = 1, PA1, PA2, PA3, PA8, PA9, PA10,
+    PB0, PB1, PB3, PB4, PB5, PB6, PB7, PB8, PB9, PB10, PB12, PB13, PB14, PB15,
 };
 
 static unsigned long simMillis = 0;
@@ -72,13 +72,18 @@ static std::vector<std::vector<uint8_t>> frames()
 
 int main()
 {
+    // the matrix and knobs must keep off the UART to the Pi (PA9/PA10) and the debug pins (PB3/PB4)
+    for (uint8_t p : ROW_PINS) CHECK(p != PA9 && p != PA10 && p != PB3 && p != PB4);
+    for (uint8_t p : COL_PINS) CHECK(p != PA9 && p != PA10 && p != PB3 && p != PB4);
+    for (const auto &e : ENC_PINS) for (uint8_t p : e) CHECK(p != PA9 && p != PA10 && p != PB3 && p != PB4);
+
     inputLevel[PA0] = inputLevel[PA1] = inputLevel[PA2] = inputLevel[PA3] = HIGH;
     setup();
     auto f = frames();
     CHECK(f.size() == 1 && f[0] == (std::vector<uint8_t>{ kp::HELLO, kp::VERSION_MAJOR, kp::VERSION_MINOR }));
 
-    // MENU is row 2 (PB14), column 1 (PB4) in the example KEYMAP
-    pressed = { PB14, PB4 };
+    // MENU is row 2 (PB14), column 1 (PB7) in the example KEYMAP
+    pressed = { PB14, PB7 };
     run(20);
     pressed = { 0, 0 };
     run(20);
@@ -88,7 +93,7 @@ int main()
     CHECK(f.size() == 2 && f[1] == (std::vector<uint8_t>{ kp::KEY, kp::K_MENU, 0 }));
 
     // a 2 ms tap is contact noise, not a press
-    pressed = { PB14, PB4 };
+    pressed = { PB14, PB7 };
     run(2);
     pressed = { 0, 0 };
     run(20);

@@ -48,10 +48,14 @@ const uint8_t ENC_PINS[2][2] = {
     { A4, A5 },
 };
 #else
-// STM32 Black Pill (3.3 V)
+// STM32 at 3.3 V: Blue Pill (STM32F103C8) or Black Pill (STM32F401/F411).
+// Serial1 = USART1 on PA9 (TX) / PA10 (RX), straight to the Pi. Left alone:
+// PA11/PA12 (USB), PA13/PA14 (SWD programming), PA15/PB3/PB4 (JTAG at reset),
+// PB2 (BOOT1), PC13 (LED), PC14/PC15 (32 kHz crystal); PB11 is missing on
+// the Black Pill. Spare: PA4..PA7.
 #define PI_SERIAL Serial1
-const uint8_t ROW_PINS[] = { PB12, PB13, PB14, PB15, PA8, PA9 };
-const uint8_t COL_PINS[] = { PB3, PB4, PB5, PB6, PB7, PB8, PB9 };
+const uint8_t ROW_PINS[] = { PB12, PB13, PB14, PB15, PA8, PB5 };
+const uint8_t COL_PINS[] = { PB6, PB7, PB8, PB9, PB10, PB1, PB0 };
 const uint8_t ENC_PINS[2][2] = {
     { PA0, PA1 },
     { PA2, PA3 },

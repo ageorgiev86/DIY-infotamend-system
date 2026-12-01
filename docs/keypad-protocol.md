@@ -42,6 +42,29 @@
 
 Без Arduino IDE: `sh firmware/keypad/build_avr.sh /tmp/keypad` дава `keypad.hex`.
 
+### Алтернатива: Blue Pill / Black Pill (STM32, 3,3 V)
+
+Около 30 използваеми извода, 3,3 V, директно към Pi. Програмата е готова: в Arduino IDE с ядрото **STM32duino** се избира „Generic STM32F1 series“ › BluePill F103C8 (или F4 › Black Pill). Качва се със **ST-Link** (SWD) или с USB–UART адаптер и джъмпер BOOT0 в положение 1.
+
+| Какво | Изводи |
+|---|---|
+| UART към Pi: TX / RX | PA9 / PA10 (USART1) |
+| Редове (6) | PB12, PB13, PB14, PB15, PA8, PB5 |
+| Колони (7) | PB6, PB7, PB8, PB9, PB10, PB1, PB0 |
+| Копчето в средата: A / B | PA0 / PA1 |
+| Копчето VOL: A / B | PA2 / PA3 |
+| Свободни | PA4, PA5, PA6, PA7 |
+
+Не се пипат:
+- PA11 и PA12: USB;
+- PA13 и PA14: програмирането (SWD);
+- PA15, PB3 и PB4: при включване са заети за отстраняване на грешки (JTAG);
+- PB2: BOOT1;
+- PC13: светодиодът;
+- PC14 и PC15: часовниковият кварц.
+
+Голяма част от продаваните Blue Pill са с неоригинален чип (CS32/CKS32). За клавиатура обикновено стават, но ако нещо е странно, причината може да е тази.
+
 ### Алтернатива: ATmega328P на 5 V
 
 Става и ATmega328P с bootloader на Arduino Uno (`sh firmware/keypad/build_avr.sh /tmp/keypad atmega328p`). Изводите му са:
