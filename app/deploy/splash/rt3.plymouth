@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=rt3
-Description=Logo on a black screen while the car system starts (rt3ui)
+Description=Animated start-up picture of the car system (rt3ui), made by app/tools/splash_prep.py
 ModuleName=script
 
 [script]

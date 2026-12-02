@@ -19,6 +19,8 @@
 
 #include <QCommandLineParser>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QProcess>
 #include <QDir>
 #include <QFile>
@@ -221,8 +223,25 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("startFullScreen"), parser.isSet(fullscreen));
     engine.rootContext()->setContextProperty(QStringLiteral("cameraName"), parser.value(cameraOption));
     engine.rootContext()->setContextProperty(QStringLiteral("cameraMirror"), parser.isSet(cameraMirror));
-    engine.rootContext()->setContextProperty(QStringLiteral("splashImage"),
-        parser.isSet(splash) ? QUrl::fromLocalFile(QFileInfo(parser.value(splash)).absoluteFilePath()) : QUrl());
+    // --splash: a picture (shown still) or a folder made by tools/splash_prep.py (animated)
+    QUrl splashImage, splashDir;
+    QVariantMap splashSpec;
+    if (parser.isSet(splash)) {
+        const QFileInfo info(parser.value(splash));
+        QFile json(info.absoluteFilePath() + QStringLiteral("/splash.json"));
+        if (info.isDir() && json.open(QIODevice::ReadOnly)) {
+            splashSpec = QJsonDocument::fromJson(json.readAll()).object().toVariantMap();
+            splashDir = QUrl::fromLocalFile(info.absoluteFilePath() + QLatin1Char('/'));
+            splashImage = splashDir.resolved(QUrl(QStringLiteral("splash.png")));
+        } else if (info.isFile()) {
+            splashImage = QUrl::fromLocalFile(info.absoluteFilePath());
+        } else {
+            qWarning("--splash: %s is neither a picture nor a folder with splash.json", qPrintable(info.filePath()));
+        }
+    }
+    engine.rootContext()->setContextProperty(QStringLiteral("splashImage"), splashImage);
+    engine.rootContext()->setContextProperty(QStringLiteral("splashDir"), splashDir);
+    engine.rootContext()->setContextProperty(QStringLiteral("splashSpec"), splashSpec);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.load(QUrl(QStringLiteral("qrc:/Rt3Ui/qml/Main.qml")));

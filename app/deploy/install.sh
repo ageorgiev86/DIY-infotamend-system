@@ -7,7 +7,7 @@
 #   bash app/deploy/install.sh --hotspot PASS  + the Wi-Fi network for wireless Android Auto
 #                                                (from the next start the Pi is no longer on your home Wi-Fi)
 #   bash app/deploy/install.sh --can 8000000   + CAN module (MCP2515, crystal in Hz) for recording the bus
-#   bash app/deploy/install.sh --splash logo.png + your logo (PNG) on a black screen while it starts
+#   bash app/deploy/install.sh --splash pic.jpg  + your start-up picture (logo on black), animated
 #   bash app/deploy/install.sh --update        only: git pull, build, restart
 #   bash app/deploy/install.sh --dry-run ...   print the commands without running them
 #
@@ -58,8 +58,6 @@ put() {
 
 if [ -n "$SPLASH" ]; then
     [ -f "$SPLASH" ] || { echo "--splash: no file '$SPLASH'"; exit 1; }
-    [ "$(head -c 8 "$SPLASH" | od -An -tx1 | tr -d ' \n')" = 89504e470d0a1a0a ] \
-        || { echo "--splash wants a PNG image (a transparent background looks best)"; exit 1; }
     SPLASH=$(cd "$(dirname "$SPLASH")" && pwd)/$(basename "$SPLASH")
 fi
 
@@ -214,15 +212,20 @@ fi
 # ---------------------------------------------------------------- 6c. logo while starting (optional)
 
 if [ -n "$SPLASH" ]; then
-    say "Logo while the system starts"
-    dpkg -s plymouth > /dev/null 2>&1 || run sudo apt-get install -y plymouth
+    say "Start-up picture, animated"
+    for p in plymouth python3-numpy python3-pil; do
+        dpkg -s "$p" > /dev/null 2>&1 || run sudo apt-get install -y "$p"
+    done
+    note "cutting the picture into layers (up to a minute)"
+    SPLASH_DIR="$CFG/rt3ui/splash"
+    run rm -rf "$SPLASH_DIR"
+    run python3 -I "$REPO/app/tools/splash_prep.py" "$SPLASH" "$SPLASH_DIR"
     THEME=/usr/share/plymouth/themes/rt3
+    run sudo rm -rf "$THEME"
     run sudo mkdir -p "$THEME"
-    run sudo cp "$REPO/app/deploy/splash/rt3.plymouth" "$REPO/app/deploy/splash/rt3.script" "$THEME/"
-    run sudo cp "$SPLASH" "$THEME/splash.png"
-    run mkdir -p "$CFG/rt3ui"
-    [ "$SPLASH" = "$CFG/rt3ui/splash.png" ] || run cp "$SPLASH" "$CFG/rt3ui/splash.png"
-    note "making the boot image with the logo (a minute or two)"
+    run sudo cp "$REPO/app/deploy/splash/rt3.plymouth" "$THEME/"
+    if [ $DRY = 0 ]; then sudo cp "$SPLASH_DIR"/* "$THEME/"; else note "would copy $SPLASH_DIR/* to $THEME/"; fi
+    note "making the boot image with the picture (a minute or two)"
     if command -v plymouth-set-default-theme > /dev/null; then
         run sudo plymouth-set-default-theme -R rt3
     else
@@ -284,9 +287,13 @@ RT3UI_OPTIONS=--gpio-reverse 17 --gpio-lights 27
 else
     note "kept your $ENV"
 fi
-if [ -n "$SPLASH" ] && [ $DRY = 0 ] && ! grep -q -- '--splash' "$ENV"; then
-    sed -i "s|^RT3UI_OPTIONS=\(.*\)|RT3UI_OPTIONS=\1 --splash $CFG/rt3ui/splash.png|" "$ENV"
-    note "added --splash to $ENV"
+if [ -n "$SPLASH" ] && [ $DRY = 0 ]; then
+    if grep -q -- '--splash' "$ENV"; then
+        sed -i "s|--splash [^ ]*|--splash $CFG/rt3ui/splash|" "$ENV"
+    else
+        sed -i "s|^RT3UI_OPTIONS=\(.*\)|RT3UI_OPTIONS=\1 --splash $CFG/rt3ui/splash|" "$ENV"
+        note "added --splash to $ENV"
+    fi
 fi
 SERVICE=$(sed "s#%h/diy-infotamend-system#$REPO#g" "$REPO/app/deploy/rt3ui.service")
 put "$CFG/systemd/user/rt3ui.service" "$SERVICE"
