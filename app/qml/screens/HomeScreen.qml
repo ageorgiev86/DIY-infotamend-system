@@ -111,14 +111,9 @@ ScreenBase {
         width: 250
 
         Column {
-            x: 16; y: 10
-            width: parent.width - 32
-            spacing: 6
-            Row {
-                spacing: 10
-                Text { text: "C5"; color: Theme.fg; font.family: Theme.font; font.pixelSize: 34; font.bold: true; font.italic: true }
-                Text { anchors.baseline: parent.children[0].baseline; text: "Break · 2006"; color: Theme.sub; font.family: Theme.font; font.pixelSize: 14 }
-            }
+            x: 18; anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 36
+            spacing: 16
             Repeater {
                 model: [
                     { l: "Моментен разход", v: screen.v.instant < 0 ? "– л/100 км" : screen.v.instant.toFixed(1).replace(".", ",") + " л/100 км",
