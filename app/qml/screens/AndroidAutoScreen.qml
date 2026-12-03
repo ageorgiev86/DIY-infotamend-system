@@ -36,64 +36,85 @@ ScreenBase {
     readonly property int current: state === "handshake" ? 0 : state === "joining" ? 1 : state === "connected" ? (AndroidAuto.projection ? 4 : 3) : -1
 
     Card {
+        id: box
         anchors.fill: parent
         anchors.margins: 14
         visible: !screen.projecting
 
+        readonly property color tone: screen.state === "connected" ? Theme.ok : screen.state === "error" ? Theme.bad : Theme.accent
+
         Column {
-            anchors.left: parent.left; anchors.leftMargin: 34
-            anchors.right: parent.right; anchors.rightMargin: 34
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.centerIn: parent
+            width: parent.width - 60
             spacing: 14
 
-            Row {
-                spacing: 14
-                Rectangle {
-                    width: 56; height: 56; radius: 16
-                    color: screen.state === "connected" ? "#123222" : screen.state === "error" ? "#3A1A1C" : Theme.raised
-                    Icon {
-                        anchors.centerIn: parent; width: 32; height: 32
-                        path: "M3 11 22 2l-9 19-2-8z"
-                        color: screen.state === "connected" ? Theme.ok : screen.state === "error" ? Theme.bad : Theme.accent
+            // big glowing navigation sign
+            Item {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 96; height: 96
+                Repeater {
+                    model: 3
+                    Rectangle {
+                        required property int index
+                        anchors.centerIn: parent
+                        width: 96 + index * 14; height: width; radius: width / 2
+                        color: "transparent"; border.width: 2
+                        border.color: box.tone
+                        opacity: 0.35 - index * 0.1
                     }
                 }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
-                    Text {
-                        text: ({ off: "Безжичният Android Auto е изключен",
-                                 waiting: "Очаква телефона",
-                                 handshake: (AndroidAuto.phone || "Телефонът") + " отваря Android Auto",
-                                 joining: (AndroidAuto.phone || "Телефонът") + " влиза в Wi-Fi мрежата",
-                                 connected: (AndroidAuto.phone || "Телефонът") + " е свързан по Wi-Fi",
-                                 paused: "Android Auto е спрян",
-                                 error: "Връзката не стана" })[screen.state] || ""
-                        color: Theme.fg; font.family: Theme.font; font.pixelSize: 24; font.bold: true
+                Rectangle {
+                    anchors.fill: parent; radius: 48
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: Theme.focusTop }
+                        GradientStop { position: 1; color: Theme.focusBg }
                     }
-                    Text {
-                        width: screen.width - 200; wrapMode: Text.WordWrap
-                        text: screen.state === "off" ? "Включва се с --android-auto (вижте docs/android-auto.md)"
-                            : screen.state === "waiting" ? "Телефонът трябва да е сдвоен по Bluetooth и с включен Wi-Fi. Android Auto тръгва сам, щом телефонът се свърже."
-                            : screen.state === "connected" && !AndroidAuto.projection ? "Картината от телефона още не е добавена: трябва библиотеката aasdk, която се сглобява на Raspberry Pi."
-                            : AndroidAuto.status
-                        color: screen.state === "error" ? Theme.bad : Theme.sub; font.family: Theme.font; font.pixelSize: 15
-                    }
+                    border.width: 2; border.color: "#7CC4FF"
+                }
+                Icon {
+                    anchors.centerIn: parent; width: 48; height: 48; lineWidth: 2
+                    path: "M12 2 20 21 12 16.5 4 21z"
+                    color: screen.state === "error" ? Theme.bad : "#FF3B4E"
                 }
             }
 
-            Column {
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: ({ off: "Безжичният Android Auto е изключен",
+                         waiting: "Очаква телефона",
+                         handshake: (AndroidAuto.phone || "Телефонът") + " отваря Android Auto",
+                         joining: (AndroidAuto.phone || "Телефонът") + " влиза в Wi-Fi мрежата",
+                         connected: (AndroidAuto.phone || "Телефонът") + " е свързан по Wi-Fi",
+                         paused: "Android Auto е спрян",
+                         error: "Връзката не стана" })[screen.state] || ""
+                color: Theme.fg; font.family: Theme.font; font.pixelSize: 24; font.bold: true
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                text: screen.state === "off" ? "Включва се с --android-auto (вижте docs/android-auto.md)"
+                    : screen.state === "waiting" ? "Телефонът трябва да е сдвоен по Bluetooth и с включен Wi-Fi. Android Auto тръгва сам, щом телефонът се свърже."
+                    : screen.state === "connected" && !AndroidAuto.projection ? "Картината от телефона още не е добавена: трябва библиотеката aasdk, която се сглобява на Raspberry Pi."
+                    : AndroidAuto.status
+                color: screen.state === "error" ? Theme.bad : Theme.sub; font.family: Theme.font; font.pixelSize: 15
+            }
+
+            // the four steps of the connection, in a row
+            Row {
                 visible: screen.state !== "off"
+                anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 8
                 Repeater {
                     model: screen.steps
-                    Row {
+                    Card {
                         required property var modelData
                         required property int index
-                        spacing: 10
+                        width: 160; height: 74; radius: 12
+                        focused: index === screen.current
                         Rectangle {
+                            x: 10; y: 10
                             width: 22; height: 22; radius: 11
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: index < screen.done ? Theme.ok : index === screen.current ? Theme.accent : "#2A3442"
+                            color: index < screen.done ? Theme.ok : index === screen.current ? Theme.accent : Theme.track
                             Text {
                                 anchors.centerIn: parent
                                 text: index < screen.done ? "✓" : String(index + 1)
@@ -102,10 +123,10 @@ ScreenBase {
                             }
                         }
                         Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData.t
-                            color: index < screen.done ? Theme.fg : index === screen.current ? Theme.accent : Theme.sub
-                            font.family: Theme.font; font.pixelSize: 16
+                            x: 10; y: 36; width: parent.width - 20
+                            text: modelData.t; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                            color: index < screen.done ? Theme.fg : index === screen.current ? Theme.fg : Theme.sub
+                            font.family: Theme.font; font.pixelSize: 12
                         }
                     }
                 }
