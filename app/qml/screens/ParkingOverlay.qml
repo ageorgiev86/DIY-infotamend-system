@@ -1,9 +1,10 @@
 import QtQuick
 import Rt3Ui
 
-// Reverse camera with the parking sensors beside it, or the parking sensors
+// Reverse camera with the parking sensors over it, or the parking sensors
 // alone (front obstacle, or the "sensors only" view). It always covers the
-// normal screens. The camera picture is a placeholder until the camera stage.
+// normal screens. The picture fills the screen; the car with the sensor zones
+// sits small in the corner over it.
 ScreenBase {
     id: overlay
     title: pdcOnly ? "Парктроник" : "Задна скорост"
@@ -45,15 +46,14 @@ ScreenBase {
 
     Rectangle { anchors.fill: parent; color: Theme.bg }
 
-    // ---- camera + side panel ----
+    // ---- camera with the small car in the corner ----
     Item {
         anchors.fill: parent
         visible: !overlay.pdcOnly
 
         Rectangle {
             id: camera
-            anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
-            anchors.right: side.left
+            anchors.fill: parent
             color: "#151A21"
             clip: true
 
@@ -74,9 +74,11 @@ ScreenBase {
                 onPaint: {
                     const ctx = getContext("2d")
                     ctx.reset()
-                    const sx = width / 600, sy = height / 400
-                    ctx.scale(sx, sy)
-                    if (ground) { ctx.fillStyle = "#1A2029"; ctx.fillRect(0, 150, 600, 250) }
+                    // drawn in 600x400 units, kept in proportion and centred on the picture
+                    const k = height / 400
+                    if (ground) { ctx.fillStyle = "#1A2029"; ctx.fillRect(0, 150 * k, width, 250 * k) }
+                    ctx.translate((width - 600 * k) / 2, 0)
+                    ctx.scale(k, k)
                     ctx.lineCap = "round"
                     function seg(x1, y1, x2, y2, c, w) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke() }
                     seg(140, 400, 170, 340, "#FF5A5F", 6); seg(460, 400, 430, 340, "#FF5A5F", 6)
@@ -85,6 +87,11 @@ ScreenBase {
                     seg(170, 340, 198, 340, "#FF5A5F", 5); seg(402, 340, 430, 340, "#FF5A5F", 5)
                     seg(210, 260, 232, 260, "#FFD166", 5); seg(368, 260, 390, 260, "#FFD166", 5)
                     seg(250, 180, 268, 180, "#3DD68C", 5); seg(332, 180, 350, 180, "#3DD68C", 5)
+                    // dashed middle line, where the middle of the car goes
+                    ctx.strokeStyle = "rgba(20,24,30,0.85)"; ctx.lineWidth = 3; ctx.lineCap = "butt"
+                    ctx.setLineDash([9, 9])
+                    ctx.beginPath(); ctx.moveTo(300, 372); ctx.lineTo(300, 186); ctx.stroke()
+                    ctx.setLineDash([]); ctx.lineCap = "round"
                     if (traj) {
                         ctx.strokeStyle = "#4FB8FF"; ctx.lineWidth = 4
                         ctx.setLineDash([12, 9])
@@ -105,8 +112,17 @@ ScreenBase {
                 color: "#6B7688"; font.family: Theme.font; font.pixelSize: 16
             }
 
+            // reminder, as in the factory systems
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 18
+                text: "Огледайте се около колата"
+                color: "white"; style: Text.Outline; styleColor: "#B0000000"
+                font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold
+            }
+
             Rectangle {
-                x: 12; y: 12; height: 34; radius: 10; color: "#E60B0E13"
+                x: 12; y: 52; height: 34; radius: 10; color: "#E60B0E13"
                 width: camLabel.implicitWidth + 24
                 Text {
                     id: camLabel
@@ -131,18 +147,15 @@ ScreenBase {
             }
         }
 
+        // small car with the sensor zones in the corner, over the picture
         Rectangle {
             id: side
-            anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
-            width: 210
-            color: "#0F141B"
-            Rectangle { width: 1; height: parent.height; color: Theme.cardLine }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter; y: 8
-                text: "Парктроник"; color: Theme.sub; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold
-            }
+            objectName: "parkingMiniCar"
+            anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 12
+            width: 132; height: 238; radius: 14
+            color: "#B30B0E13"
             PdcView {
-                x: 7; y: 30; width: 196; height: 360
+                anchors.fill: parent; anchors.margins: 4
                 front: Car.pdcFront; rear: Car.pdcRear; off: Car.pdcOff
                 showPath: overlay.trajectory && Car.reverse
             }
