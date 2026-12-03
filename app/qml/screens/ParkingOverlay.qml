@@ -157,7 +157,6 @@ ScreenBase {
             PdcView {
                 anchors.fill: parent; anchors.margins: 4
                 front: Car.pdcFront; rear: Car.pdcRear; off: Car.pdcOff
-                showPath: overlay.trajectory && Car.reverse
             }
         }
     }
@@ -175,7 +174,6 @@ ScreenBase {
                 anchors.centerIn: parent
                 width: 262; height: 392
                 front: Car.pdcFront; rear: Car.pdcRear; off: Car.pdcOff
-                showPath: overlay.trajectory && Car.reverse
             }
         }
 
