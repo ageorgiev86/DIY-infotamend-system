@@ -121,7 +121,7 @@ ScreenBase {
             }
             Repeater {
                 model: [
-                    { l: "Среден разход", v: String(screen.v.consumption).replace(".", ",") + " л/100 км",
+                    { l: "Моментен разход", v: screen.v.instant < 0 ? "– л/100 км" : screen.v.instant.toFixed(1).replace(".", ",") + " л/100 км",
                       i: "M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 7h4" },
                     { l: "Пробег", v: screen.num(screen.v.odometer) + " км",
                       i: "M10 3 6 21M14 3l4 18M12 6v2M12 11v2M12 16v3" },

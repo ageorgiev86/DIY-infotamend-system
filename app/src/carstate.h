@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QTimer>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -26,6 +27,8 @@ class CarState : public QObject
     Q_PROPERTY(bool pdcOff READ pdcOff NOTIFY pdcChanged)
 
 public:
+    struct Trip { double km; double litres; int minutes; };
+
     explicit CarState(QObject *parent = nullptr);
 
     bool reverse() const { return m_reverse; }
@@ -45,8 +48,17 @@ public:
 
     // Simulator actions: "reverse", "driving", "drv+", "drv-", "pas+", "pas-",
     // "fan+", "fan-", "auto", "recirc", "fresh", "front", "rear", "dl+", "dr+",
-    // "pdc" (next obstacle scenario), "pdcoff", "esp", "lights", "ignition".
+    // "pdc" (next obstacle scenario), "pdcoff", "esp", "lights", "ignition",
+    // "trip" / "triplong" (the button on the end of the wiper stalk).
     Q_INVOKABLE void simulate(const QString &action);
+
+    // Trip computer: n = 1 or 2. In the car the BSI keeps the trips (a long
+    // press on the stalk button resets the one shown); until the bus is
+    // connected the reset is done here.
+    Q_INVOKABLE void resetTrip(int n);
+
+    // From the bus: the trip computer button on the wiper stalk was pressed.
+    void pressTripButton(bool isLong) { emit tripButton(isLong); }
 
 signals:
     void reverseChanged();
@@ -61,6 +73,8 @@ signals:
     void climateEvent(const QString &field);
     // Other car events worth a pop-up window (ESP, parking sensors off...).
     void carEvent(const QString &title, const QString &value);
+    // The trip computer button on the end of the wiper stalk.
+    void tripButton(bool isLong);
 
 private:
     struct Climate {
@@ -83,5 +97,9 @@ private:
     bool m_pdcOff = false;
     bool m_esp = true;
     int m_pdcScenario = 1;
+
+    Trip m_trip[2] = { { 128, 8.7, 112 }, { 1843, 129.0, 1625 } };
+    double m_instant = -1;      // l/100 km now; -1 while standing
+    QTimer m_driveTimer;        // moves the simulated trips on while driving
     Climate m_climate;
 };

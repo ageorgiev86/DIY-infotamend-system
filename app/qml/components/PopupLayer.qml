@@ -8,7 +8,8 @@ Item {
 
     // "bottom" normally; "top", "right" or "topright" where the bottom would hide something.
 
-    property string mode: ""        // "", "simple", "climate"
+    property string mode: ""        // "", "simple", "climate", "trip"
+    property int trip: 1            // which trip the "trip" window shows
     property string title
     property string value
     property real bar: -1           // 0..1 shows a level bar, -1 hides it
@@ -22,9 +23,15 @@ Item {
         field = f
         mode = "climate"; hideTimer.restart()
     }
+    // the stalk button: trip 1, then trip 2, then closed (as on the factory screen)
+    function nextTrip() {
+        if (mode === "trip" && trip === 2) { mode = ""; return }
+        trip = mode === "trip" ? 2 : 1
+        mode = "trip"; hideTimer.restart()
+    }
     function hide() { mode = "" }
 
-    Timer { id: hideTimer; interval: 3000; onTriggered: layer.mode = "" }
+    Timer { id: hideTimer; interval: layer.mode === "trip" ? 8000 : 3000; onTriggered: layer.mode = "" }
 
     Rectangle {
         id: box
@@ -32,8 +39,8 @@ Item {
         width: content.width + 36
         height: content.height + 24
         radius: 16
-        color: "#141922"
-        border.color: "#2F3A49"
+        color: Theme.card
+        border.color: Theme.accent; border.width: 1
         // always in the middle, between the top and bottom bars
         x: (layer.width - width) / 2
         y: Theme.barHeight + (layer.height - Theme.barHeight - Theme.hintHeight - height) / 2
@@ -41,8 +48,8 @@ Item {
         Item {
             id: content
             anchors.centerIn: parent
-            width: layer.mode === "climate" ? climateRow.width : simpleCol.width
-            height: layer.mode === "climate" ? climateRow.height : simpleCol.height
+            width: layer.mode === "climate" ? climateRow.width : layer.mode === "trip" ? tripCard.width : simpleCol.width
+            height: layer.mode === "climate" ? climateRow.height : layer.mode === "trip" ? tripCard.height : simpleCol.height
 
             Column {
                 id: simpleCol
@@ -53,9 +60,18 @@ Item {
                 Text { id: valueText; text: layer.value; color: Theme.fg; font.family: Theme.font; font.pixelSize: 22; font.bold: true }
                 Rectangle {
                     visible: layer.bar >= 0
-                    width: parent.width; height: 6; radius: 3; color: "#2A3442"
+                    width: parent.width; height: 6; radius: 3; color: Theme.track
                     Rectangle { width: parent.width * Math.max(0, layer.bar); height: 6; radius: 3; color: Theme.accent }
                 }
+            }
+
+            TripCard {
+                id: tripCard
+                objectName: "tripPopup"
+                visible: layer.mode === "trip"
+                n: layer.trip
+                width: 330; height: 170
+                border.width: 0; glow: false
             }
 
             ClimateView {
@@ -63,7 +79,7 @@ Item {
                 visible: layer.mode === "climate"
                 width: 440; height: 170
                 compact: true
-                bg: "#141922"
+                bg: Theme.card
                 hi: layer.field
             }
         }

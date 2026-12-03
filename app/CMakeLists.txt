@@ -92,6 +92,7 @@ qt_add_qml_module(rt3ui
         qml/components/Backdrop.qml
         qml/components/ClimateBar.qml
         qml/components/SideTabs.qml
+        qml/components/TripCard.qml
         qml/components/HintBar.qml
         qml/components/Card.qml
         qml/components/ScreenBase.qml

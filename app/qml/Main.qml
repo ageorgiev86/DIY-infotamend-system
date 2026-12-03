@@ -223,6 +223,17 @@ Window {
             }
         }
         function onCarEvent(title, value) { win.showPopup(title, value) }
+        // the trip computer button on the wiper stalk: short = next trip, long = reset the one shown
+        function onTripButton(isLong) {
+            if (isLong) {
+                if (popups.mode === "trip") Car.resetTrip(popups.trip)
+                else if (win.current === "vehicle" && vehicleScreen.tab === 1) Car.resetTrip(vehicleScreen.trip)
+            } else if (win.current === "vehicle" && vehicleScreen.tab === 1 && !win.parkingShown) {
+                vehicleScreen.trip = vehicleScreen.trip === 1 ? 2 : 1
+            } else {
+                popups.nextTrip()
+            }
+        }
         function onPdcChanged() { win.frontDismissed = false }
     }
 

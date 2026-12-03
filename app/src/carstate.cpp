@@ -1,6 +1,7 @@
 #include "carstate.h"
 
 #include <QtGlobal>
+#include <QtMath>
 
 namespace {
 
@@ -37,6 +38,19 @@ QVariantList toList(const double (&values)[4], bool off)
 CarState::CarState(QObject *parent)
     : QObject(parent)
 {
+    // simulated driving: about 50 km/h, the consumption moving between 4 and 11 l/100 km
+    m_driveTimer.setInterval(1000);
+    connect(&m_driveTimer, &QTimer::timeout, this, [this] {
+        static int t = 0;
+        ++t;
+        m_instant = qRound((7.0 + 3.5 * qSin(t * 0.7) * qCos(t * 0.23)) * 10) / 10.0;
+        for (Trip &trip : m_trip) {
+            trip.km += 50.0 / 3600;
+            trip.litres += 50.0 / 3600 * m_instant / 100;
+            if (t % 60 == 0) ++trip.minutes;
+        }
+        emit vehicleChanged();
+    });
 }
 
 QVariantMap CarState::climate() const
@@ -56,6 +70,28 @@ QVariantMap CarState::climate() const
     };
 }
 
+// a trip as the UI shows it: km, l/100 km, km/h and "h:mm"
+static QVariantMap tripMap(const CarState::Trip &t)
+{
+    const double cons = t.km >= 1 ? t.litres * 100 / t.km : -1;
+    const double avg = t.minutes > 0 ? t.km * 60 / t.minutes : -1;
+    return {
+        { QStringLiteral("km"), qRound(t.km) },
+        { QStringLiteral("consumption"), cons < 0 ? -1.0 : qRound(cons * 10) / 10.0 },
+        { QStringLiteral("avgSpeed"), avg < 0 ? -1 : qRound(avg) },
+        { QStringLiteral("time"), QStringLiteral("%1:%2").arg(t.minutes / 60).arg(t.minutes % 60, 2, 10, QLatin1Char('0')) },
+    };
+}
+
+void CarState::resetTrip(int n)
+{
+    if (n < 1 || n > 2)
+        return;
+    m_trip[n - 1] = { 0, 0, 0 };
+    emit vehicleChanged();
+    emit carEvent(QStringLiteral("Пътуване %1").arg(n), QStringLiteral("нулирано"));
+}
+
 QVariantMap CarState::vehicle() const
 {
     // Example values until the car bus is connected.
@@ -66,12 +102,11 @@ QVariantMap CarState::vehicle() const
         { QStringLiteral("battery"), 14.2 },
         { QStringLiteral("fuelRange"), 420 },
         { QStringLiteral("fuelPercent"), 62 },
-        { QStringLiteral("consumption"), 6.8 },
+        { QStringLiteral("instant"), m_instant },
+        { QStringLiteral("trip1"), tripMap(m_trip[0]) },
+        { QStringLiteral("trip2"), tripMap(m_trip[1]) },
         { QStringLiteral("rpm"), m_driving ? 2150 : 850 },
         { QStringLiteral("speed"), m_driving ? 46 : 0 },
-        { QStringLiteral("tripKm"), 128 },
-        { QStringLiteral("tripTime"), QStringLiteral("1:52") },
-        { QStringLiteral("avgSpeed"), 68 },
         { QStringLiteral("serviceKm"), 8200 },
         { QStringLiteral("odometer"), 186420 },
         { QStringLiteral("tyres"), QVariantList{ 2.3, 2.3, 2.1, 2.4 } },   // FL, FR, RL, RR in bar
@@ -130,8 +165,14 @@ void CarState::simulate(const QString &action)
         setLights(!m_lights);
         return;
     }
+    if (action == QLatin1String("trip") || action == QLatin1String("triplong")) {
+        pressTripButton(action == QLatin1String("triplong"));
+        return;
+    }
     if (action == QLatin1String("driving")) {
         m_driving = !m_driving;
+        m_instant = m_driving ? 6.4 : -1;
+        if (m_driving) m_driveTimer.start(); else m_driveTimer.stop();
         emit drivingChanged();
         emit vehicleChanged();
         return;
