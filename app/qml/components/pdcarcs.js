@@ -1,40 +1,53 @@
 .pragma library
-// Parking sensor arcs round the car picture (images/pdc-car.png), in a
-// 300 x 400 space. 4 sensors in front and 4 behind (left to right), each with
-// 5 bands from red (near, inner) to green (far, outer). The bands light from
-// the outside in up to the obstacle's band; the rest stay dim.
+// Parking sensor zones round the car picture (images/pdc-car.png), in a
+// 300 x 400 space, drawn as in factory systems (e.g. Ford Focus Mk3): one flat
+// zone per sensor, 4 in front and 4 behind (left to right), fanning out from
+// the car; the corner zones are shorter. With nothing seen a zone is light grey
+// and see-through. With an obstacle it is coloured from the car out to the
+// obstacle, with a solid bar where the obstacle is: green far, orange, red near.
 // PdcView.qml draws them on a Canvas; mockup/simulator.html has a copy
 // (between PDC ARCS markers) that draws them as SVG.
 
 var W = 300, H = 400;
 var CAR = { x: 95, y: 78, w: 110, h: 244 };
-var COLORS = ["#E3261F", "#F05A1E", "#F7931E", "#E8D51E", "#3EC93A"];   // inner (near) to outer (far)
-var BANDS = 5, R0 = 66, THICK = 9, GAP = 3;
-var ENDS = {
-    f: { cx: 150, cy: 135, ang: [[180, 222], [226, 268], [272, 314], [318, 360]] },
-    r: { cx: 150, cy: 265, ang: [[138, 180], [92, 134], [46, 88], [0, 42]] }
-};
+var IDLE = "#C9CED6", OFF = "#2A313B";
+var RANGE = [0.9, 1.5, 1.5, 0.9];        // metres a sensor sees: corners less
+var BAR = 0.2;                            // the obstacle bar: this share of the zone's length
 
-// band of the obstacle: 0 (red) .. 4 (green); BANDS when nothing is seen
-function hit(d, sensor) {
-    if (d === null || d === undefined || d < 0) return BANDS;
-    var range = (sensor === 0 || sensor === 3) ? 0.9 : 1.5;
-    return Math.max(0, Math.min(BANDS - 1, Math.floor(d / range * BANDS)));
+// behind the car, left to right: [inner left, inner right, outer left, outer right];
+// the inner edges follow the bumper of the car picture
+var REAR = [
+    [[105, 296], [121, 312], [68, 318], [95, 350]],
+    [[123, 314], [149, 322], [104, 390], [149, 397]],
+    [[151, 322], [177, 314], [151, 397], [196, 390]],
+    [[179, 312], [195, 296], [205, 350], [232, 318]]
+];
+// in front: the same mirrored top to bottom
+var FRONT = REAR.map(function (z) { return z.map(function (p) { return [p[0], H - p[1]]; }); });
+
+function color(d) { return d < 0.4 ? "#E3261F" : d < 0.8 ? "#F7931E" : "#3EC93A"; }
+
+function lerp(a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+
+// the part of zone z between f1 and f2 (0 = at the car, 1 = the far end)
+function part(z, f1, f2) {
+    return [lerp(z[0], z[2], f1), lerp(z[0], z[2], f2), lerp(z[1], z[3], f2), lerp(z[1], z[3], f1)];
 }
 
 // front, rear: 4 distances each in metres (-1 or null = nothing); off: switched off
+// -> [{ pts: [[x, y] x4], color, opacity }] in drawing order
 function sectors(front, rear, off) {
     var out = [];
-    var lists = { f: front, r: rear };
-    for (var end in ENDS) {
-        var e = ENDS[end];
+    var ends = [[FRONT, front], [REAR, rear]];
+    for (var e = 0; e < 2; e++) {
         for (var i = 0; i < 4; i++) {
-            var h = hit(lists[end][i], i);
-            for (var b = 0; b < BANDS; b++) {
-                var r1 = R0 + b * (THICK + GAP);
-                out.push({ cx: e.cx, cy: e.cy, a1: e.ang[i][0], a2: e.ang[i][1], r1: r1, r2: r1 + THICK,
-                           color: off ? "#2A313B" : COLORS[b], lit: !off && b >= h, dim: !off && b < h });
-            }
+            var z = ends[e][0][i], d = ends[e][1][i];
+            if (off) { out.push({ pts: part(z, 0, 1), color: OFF, opacity: 0.6 }); continue; }
+            out.push({ pts: part(z, 0, 1), color: IDLE, opacity: 0.32 });
+            if (d === null || d === undefined || d < 0 || d > RANGE[i]) continue;
+            var f = Math.max(BAR, d / RANGE[i]);
+            out.push({ pts: part(z, 0, f - BAR), color: color(d), opacity: 0.35 });
+            out.push({ pts: part(z, f - BAR, f), color: color(d), opacity: 1 });
         }
     }
     return out;

@@ -3,8 +3,8 @@ import Rt3Ui
 import "pdcarcs.js" as Arcs
 
 // 8-zone parking sensor view: the car (from the photo, mockup/source/c5-top.png,
-// made by app/tools/pdc_car.py) with 5 coloured bands per sensor drawn round it
-// (pdcarcs.js). Lit bands glow; the others stay dim; grey when switched off.
+// made by app/tools/pdc_car.py) with one flat zone per sensor fanning out from it
+// (pdcarcs.js): light grey when clear, coloured up to the obstacle; dark when off.
 Item {
     id: view
     property var front: [-1, -1, -1, -1]
@@ -33,20 +33,15 @@ Item {
                 ctx.fillRect(c.x + c.w * 0.2, c.y + c.h - 6, c.w * 0.6, Arcs.H - c.y - c.h + 6)
             }
             for (const p of Arcs.sectors(view.front, view.rear, view.off)) {
-                ctx.save()
-                ctx.globalAlpha = p.dim ? 0.14 : 1
-                if (p.lit) {
-                    ctx.shadowColor = p.color
-                    ctx.shadowBlur = 10 * view.s
-                }
-                ctx.beginPath()
-                ctx.arc(p.cx, p.cy, p.r2, p.a1 * Math.PI / 180, p.a2 * Math.PI / 180, false)
-                ctx.arc(p.cx, p.cy, p.r1, p.a2 * Math.PI / 180, p.a1 * Math.PI / 180, true)
-                ctx.closePath()
+                ctx.globalAlpha = p.opacity
                 ctx.fillStyle = p.color
+                ctx.beginPath()
+                ctx.moveTo(p.pts[0][0], p.pts[0][1])
+                for (let i = 1; i < p.pts.length; i++) ctx.lineTo(p.pts[i][0], p.pts[i][1])
+                ctx.closePath()
                 ctx.fill()
-                ctx.restore()
             }
+            ctx.globalAlpha = 1
         }
     }
 
