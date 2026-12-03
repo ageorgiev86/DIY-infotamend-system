@@ -73,6 +73,7 @@ QVariantMap CarState::vehicle() const
         { QStringLiteral("tripTime"), QStringLiteral("1:52") },
         { QStringLiteral("avgSpeed"), 68 },
         { QStringLiteral("serviceKm"), 8200 },
+        { QStringLiteral("odometer"), 186420 },
         { QStringLiteral("tyres"), QVariantList{ 2.3, 2.3, 2.1, 2.4 } },   // FL, FR, RL, RR in bar
         { QStringLiteral("esp"), m_esp },
     };

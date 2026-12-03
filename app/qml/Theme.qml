@@ -1,26 +1,30 @@
 pragma Singleton
 import QtQuick
 
-// Colours and sizes shared by every screen. Same palette as the HTML simulator.
+// Colours and sizes shared by every screen: dark navy with glowing blue, as the
+// design picture (docs/design.md). Same palette as the HTML simulator.
 QtObject {
     readonly property int screenWidth: 800
     readonly property int screenHeight: 480
-    readonly property int barHeight: 44
-    readonly property int hintHeight: 36
+    readonly property int barHeight: 50          // top bar: clock, logo, date
+    readonly property int hintHeight: 54         // bottom bar: climate strip
 
-    readonly property color bg: "#0B0E13"
-    readonly property color bar: "#07090D"
-    readonly property color barLine: "#161B24"
-    readonly property color card: "#141922"
-    readonly property color cardLine: "#1E2530"
-    readonly property color raised: "#1A202A"
-    readonly property color focusBg: "#16283A"
-    readonly property color track: "#252E3B"
+    readonly property color bg: "#040A16"
+    readonly property color bar: "#030712"
+    readonly property color barLine: "#123A6E"
+    readonly property color card: "#0A1A33"
+    readonly property color cardTop: "#0E2342"   // cards are a soft gradient from this to card
+    readonly property color cardLine: "#16345F"
+    readonly property color raised: "#10264A"
+    readonly property color focusBg: "#0F3A78"
+    readonly property color focusTop: "#1E5FB8"
+    readonly property color track: "#14294A"
 
-    readonly property color fg: "#E8ECF2"
-    readonly property color sub: "#AEB7C4"
-    readonly property color muted: "#8B95A5"
-    readonly property color accent: "#4FB8FF"
+    readonly property color fg: "#EAF3FF"
+    readonly property color sub: "#9FB6D6"
+    readonly property color muted: "#6E86A8"
+    readonly property color accent: "#3AA4FF"
+    readonly property color glow: "#2F8CFF"
     readonly property color ok: "#3DD68C"
     readonly property color warn: "#FFB86B"
     readonly property color bad: "#FF5A5F"

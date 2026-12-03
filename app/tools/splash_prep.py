@@ -179,6 +179,13 @@ def prepare(src, outdir):
     for order, (_, _, n) in enumerate(sorted(centers)):
         save(f"piece{order}.png", layer_image(rgb, (lab == n).astype(np.float64)), "piece", order)
 
+    # the whole logo on its own, for the top bar of the app
+    if pieces:
+        whole = layer_image(rgb, (lab > 0).astype(np.float64))
+        part, _ = crop(whole)
+        if part is not None:
+            Image.fromarray(part, "RGBA").save(os.path.join(outdir, "logo.png"), optimize=True)
+
     # glint: a soft diagonal band of light over the logo, only where the logo is
     glint = []
     if pieces:

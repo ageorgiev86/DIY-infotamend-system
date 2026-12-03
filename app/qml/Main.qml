@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Window
 import Rt3Ui
 
-// The whole 800 x 480 screen: status bar, current screen, hint bar, and the
-// layers above them (parking, pop-up window, night mode / screen off).
+// The whole 800 x 480 screen: top bar, current screen, climate bar, and the
+// layers above them (key hints for a moment, parking, pop-up window, night
+// mode / screen off).
 // Global RT3 keys are handled here; the rest go to the current screen.
 Window {
     id: win
@@ -15,6 +16,7 @@ Window {
     visibility: startFullScreen ? Window.FullScreen : Window.Windowed
     color: Theme.bg
     title: "RT3"
+    Component.onCompleted: { AndroidAuto.night = night; hintBar.flash() }
 
     property string current: "home"
     property string previous: "home"
@@ -23,7 +25,6 @@ Window {
     readonly property int brightnessSetting: settingsScreen.values.brightness
     readonly property bool night: dark === 1 || brightnessSetting === 2 || (brightnessSetting === 0 && Car.lights)
     onNightChanged: AndroidAuto.night = night
-    Component.onCompleted: AndroidAuto.night = night
     property bool cameraManual: false
     property bool frontDismissed: false
 
@@ -48,6 +49,15 @@ Window {
 
     function go(id) {
         if (id !== current) { previous = current; current = id }
+    }
+
+    // the home tiles "radio" and "music" open the audio screen on that kind of source
+    property int lastMusicSource: 1
+    Connections { target: Audio; function onSourceChanged() { if (!Audio.isRadio) win.lastMusicSource = Audio.source } }
+    function openFromHome(id) {
+        if (id === "radio") { Audio.source = 0; Audio.playing = true; audioScreen.listIndex = -1; go("audio") }
+        else if (id === "music") { if (Audio.isRadio) Audio.source = lastMusicSource; audioScreen.listIndex = -1; go("audio") }
+        else go(id)
     }
 
     // where the pop-up window goes so that it hides nothing important
@@ -226,12 +236,16 @@ Window {
         }
     }
 
+    Backdrop { anchors.fill: parent }
+
     StatusBar {
         id: statusBar
         width: parent.width
         title: win.active ? win.active.title : ""
         muted: Audio.muted
         mediaOff: Audio.mediaOff
+        home: win.current === "home" && !win.parkingShown
+        logo: brandLogo
     }
 
     Item {
@@ -245,7 +259,7 @@ Window {
             objectName: "home"
             anchors.fill: parent
             visible: win.current === "home"
-            onOpen: (screenId) => win.go(screenId)
+            onOpen: (screenId) => win.openFromHome(screenId)
         }
         AndroidAutoScreen {
             id: navScreen; anchors.fill: parent; visible: win.current === "nav"
@@ -270,11 +284,28 @@ Window {
         }
     }
 
-    HintBar {
+    ClimateBar {
+        id: climateBar
         width: parent.width
         anchors.bottom: parent.bottom
-        hints: win.active ? win.active.hints : []
+        climateOpen: win.current === "climate"
     }
+
+    // which keys work here: shown for a few seconds when a screen opens
+    HintBar {
+        id: hintBar
+        objectName: "hintBar"
+        width: parent.width
+        anchors.bottom: climateBar.top
+        hints: win.active ? win.active.hints : []
+        opacity: shown ? 1 : 0
+        visible: opacity > 0
+        property bool shown: false
+        Behavior on opacity { NumberAnimation { duration: 300 } }
+        Timer { id: hintTimer; interval: 5000; onTriggered: hintBar.shown = false }
+        function flash() { shown = true; hintTimer.restart() }
+    }
+    onActiveChanged: hintBar.flash()
 
     // the media screens while the media is off
     Rectangle {

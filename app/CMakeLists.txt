@@ -89,6 +89,9 @@ qt_add_qml_module(rt3ui
         qml/Audio.qml
         qml/components/Kb.qml
         qml/components/StatusBar.qml
+        qml/components/Backdrop.qml
+        qml/components/ClimateBar.qml
+        qml/components/SideTabs.qml
         qml/components/HintBar.qml
         qml/components/Card.qml
         qml/components/ScreenBase.qml
@@ -115,6 +118,7 @@ qt_add_qml_module(rt3ui
         qml/components/pdcarcs.js
     RESOURCES
         qml/images/pdc-car.png
+        qml/images/home-car.png
 )
 
 # The generated QML type registration includes the headers by name; the keypad

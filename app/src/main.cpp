@@ -100,7 +100,10 @@ int main(int argc, char *argv[])
     QCommandLineOption splash(QStringLiteral("splash"),
                               QStringLiteral("Logo shown while the system starts and when the ignition comes back on."),
                               QStringLiteral("image"));
-    parser.addOptions({ gpioIgnition, poweroff, shutdownDelay, shutdownCommand, splash });
+    QCommandLineOption logo(QStringLiteral("logo"),
+        QStringLiteral("Brand picture for the middle of the top bar (default: logo.png in the --splash folder)."),
+        QStringLiteral("file"));
+    parser.addOptions({ gpioIgnition, poweroff, shutdownDelay, shutdownCommand, splash, logo });
     parser.addOptions({ aaOption, aaSsid, aaPassword, aaIp, aaWifi, aaPort });
     parser.addOptions({ fullscreen, noSimulator, selftest, phoneOption, gpioChip, gpioReverse, gpioLights,
                         gpioActiveHigh, cameraOption, cameraMirror, dspUrl, noDsp, keypadPort,
@@ -242,6 +245,12 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("splashImage"), splashImage);
     engine.rootContext()->setContextProperty(QStringLiteral("splashDir"), splashDir);
     engine.rootContext()->setContextProperty(QStringLiteral("splashSpec"), splashSpec);
+    QUrl brandLogo;
+    if (parser.isSet(logo))
+        brandLogo = QUrl::fromLocalFile(QFileInfo(parser.value(logo)).absoluteFilePath());
+    else if (!splashDir.isEmpty() && QFileInfo::exists(splashDir.toLocalFile() + QStringLiteral("logo.png")))
+        brandLogo = splashDir.resolved(QUrl(QStringLiteral("logo.png")));
+    engine.rootContext()->setContextProperty(QStringLiteral("brandLogo"), brandLogo);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.load(QUrl(QStringLiteral("qrc:/Rt3Ui/qml/Main.qml")));

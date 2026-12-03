@@ -62,37 +62,40 @@ ScreenBase {
         anchors.fill: parent
         anchors.margins: 14
 
+        SideTabs {
+            id: tabs
+            names: screen.tabNames
+            current: screen.tab
+            icons: [
+                "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
+                "M12 3v18M5 8l-3 4 3 4M19 8l3 4-3 4M2 12h7M15 12h7",
+                "M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"
+            ]
+            itemHeight: 52
+            width: 146
+        }
         Text {
             // where the sound goes: CamillaDSP with its outputs, or why not
-            anchors.right: parent.right; anchors.verticalCenter: tabs.verticalCenter
+            anchors.left: parent.left; anchors.bottom: parent.bottom
+            width: tabs.width; wrapMode: Text.WordWrap
             text: Dsp.connected ? "CamillaDSP · " + Dsp.outputs + (Dsp.outputs === 1 ? " изход" : " изхода") : Dsp.status
             color: Dsp.connected ? Theme.sub : Theme.warn
-            font.family: Theme.font; font.pixelSize: 13
+            font.family: Theme.font; font.pixelSize: 12
         }
 
-        Row {
-            id: tabs
-            spacing: 6
-            Repeater {
-                model: screen.tabNames
-                Card {
-                    required property string modelData
-                    required property int index
-                    width: tabLabel.implicitWidth + 32; height: 38; radius: 10
-                    focused: index === screen.tab
-                    Text { id: tabLabel; anchors.centerIn: parent; text: modelData; color: parent.focused ? Theme.fg : Theme.sub; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
-                }
-            }
-        }
+        Item {
+        id: pane
+        x: tabs.width + 14
+        width: parent.width - x; height: parent.height
 
         // ---------------- equalizer ----------------
         Item {
             id: eqView
             visible: screen.tab === 0
-            anchors.top: tabs.bottom; anchors.topMargin: 10
+            anchors.top: parent.top
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
 
-            readonly property real colW: width / 10
+            readonly property real colW: (width - 156) / 10
             readonly property real mid: 22 + 100
             readonly property real dbPx: 100 / 12
 
@@ -156,23 +159,29 @@ ScreenBase {
                 }
             }
 
-            Row {
-                anchors.bottom: parent.bottom
+            // the sound profiles, as a list on the right (keys 1-5)
+            Column {
+                anchors.right: parent.right; anchors.top: parent.top
+                width: 146
                 spacing: 6
-                Text { text: "Профил:"; color: Theme.sub; font.family: Theme.font; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: Audio.eqPreset; color: Theme.fg; font.family: Theme.font; font.pixelSize: 14; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
-            }
-            Row {
-                anchors.bottom: parent.bottom; anchors.right: parent.right
-                spacing: 10
+                Text { text: "Профили"; color: Theme.sub; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
                 Repeater {
                     model: Audio.eqPresets
-                    Row {
+                    Card {
                         required property var modelData
                         required property int index
-                        spacing: 4
-                        Kb { text: String(index + 1); anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: modelData.n; color: Theme.sub; font.family: Theme.font; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                        width: 146; height: 46; radius: 10
+                        focused: Audio.eqPreset === modelData.n
+                        Text {
+                            x: 12; anchors.verticalCenter: parent.verticalCenter
+                            text: String(index + 1); color: parent.focused ? Theme.fg : Theme.accent
+                            font.family: Theme.font; font.pixelSize: 16; font.bold: true
+                        }
+                        Text {
+                            x: 34; anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.n; color: Theme.fg
+                            font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold
+                        }
                     }
                 }
             }
@@ -181,14 +190,14 @@ ScreenBase {
         // ---------------- balance ----------------
         Item {
             visible: screen.tab === 1
-            anchors.top: tabs.bottom; anchors.topMargin: 10
+            anchors.top: parent.top
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
 
             // car seen from above; the dot is where the sound is centred
             Item {
                 id: carBox
                 width: 300; height: 300
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -8
 
                 function level(front, left) {
                     let l = 1
@@ -199,14 +208,37 @@ ScreenBase {
                     return l
                 }
 
-                Rectangle { x: 90; y: 10; width: 120; height: 280; radius: 30; color: Theme.raised; border.color: "#36414F"; border.width: 2 }
+                Image {
+                    x: 75; y: 4; width: 150; height: 292
+                    source: "../images/pdc-car.png"
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true; mipmap: true
+                    opacity: 0.9
+                }
+                // arrows: which keys move the sound
+                Repeater {
+                    model: [{ x: 18, y: 150, r: 180 }, { x: 282, y: 150, r: 0 }, { x: 150, y: -10, r: -90 }, { x: 150, y: 310, r: 90 }]
+                    Icon {
+                        required property var modelData
+                        x: modelData.x - 13; y: modelData.y - 13; width: 26; height: 26; lineWidth: 2.4
+                        rotation: modelData.r
+                        path: "M5 12h14M13 6l6 6-6 6"
+                        color: Theme.accent
+                    }
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter; y: 318
+                    visible: Audio.balance === 0 && Audio.fader === 0
+                    text: "Център"; color: Theme.accent
+                    font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold
+                }
                 Repeater {
                     model: [{ x: 82, y: 80, f: true, l: true }, { x: 218, y: 80, f: true, l: false },
                             { x: 82, y: 220, f: false, l: true }, { x: 218, y: 220, f: false, l: false }]
                     Rectangle {
                         required property var modelData
                         readonly property real lv: carBox.level(modelData.f, modelData.l)
-                        width: 12 + lv * 24; height: width; radius: width / 2
+                        width: 10 + lv * 16; height: width; radius: width / 2
                         x: modelData.x - width / 2; y: modelData.y - height / 2
                         color: Theme.accent; opacity: 0.25 + lv * 0.6
                     }
@@ -245,14 +277,14 @@ ScreenBase {
                         }
                     }
                 }
-                Text { text: "Кръгчетата показват колко силно свири всяка колона."; color: Theme.sub; font.family: Theme.font; font.pixelSize: 14 }
+                Text { width: parent.width; wrapMode: Text.WordWrap; text: "Кръгчетата показват колко силно свири всяка колона."; color: Theme.sub; font.family: Theme.font; font.pixelSize: 14 }
             }
         }
 
         // ---------------- loudness ----------------
         Column {
             visible: screen.tab === 2
-            anchors.top: tabs.bottom; anchors.topMargin: 10
+            anchors.top: parent.top
             anchors.left: parent.left; anchors.right: parent.right
             spacing: 10
 
@@ -260,7 +292,7 @@ ScreenBase {
                 model: [
                     { l: "Тонкомпенсация (Loudness)", d: "засилва басите и високите при тихо слушане" },
                     { l: "Сила на тонкомпенсацията", d: "колко да се засилват" },
-                    { l: "Сила на звука според скоростта", d: "по-силно при по-голяма скорост (скоростта идва от колата)" }
+                    { l: "Сила на звука според скоростта", d: "по-силно при по-голяма скорост" }
                 ]
                 Card {
                     required property var modelData
@@ -279,8 +311,24 @@ ScreenBase {
                         width: 56; height: 32; radius: 16; color: Audio.loudness ? Theme.accent : "#2F3A49"
                         Rectangle { y: 4; x: Audio.loudness ? 28 : 4; width: 24; height: 24; radius: 12; color: Audio.loudness ? "#07090D" : Theme.sub }
                     }
-                    Text {
+                    Item {
                         visible: index > 0
+                        anchors.right: valueText.left; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+                        width: 110; height: 18
+                        readonly property real frac: index === 1 ? Audio.loudnessLevel / 2 : Audio.speedVolume / 3
+                        readonly property bool dim: index === 1 && !Audio.loudness
+                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 5; radius: 3; color: Theme.track }
+                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * parent.frac; height: 5; radius: 3; color: parent.dim ? Theme.muted : Theme.accent }
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: parent.width * parent.frac - 8; width: 16; height: 16; radius: 8
+                            color: "#FFFFFF"; border.width: 3; border.color: parent.dim ? Theme.muted : Theme.accent
+                        }
+                    }
+                    Text {
+                        id: valueText
+                        visible: index > 0
+                        width: 120; horizontalAlignment: Text.AlignRight
                         anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
                         text: "◄  " + (index === 1 ? screen.levels3[Audio.loudnessLevel] : screen.levels4[Audio.speedVolume]) + "  ►"
                         color: index === 1 && !Audio.loudness ? Theme.muted : Theme.fg
@@ -288,6 +336,7 @@ ScreenBase {
                     }
                 }
             }
+        }
         }
     }
 }
