@@ -62,6 +62,16 @@ if [ -n "$SPLASH" ]; then
 fi
 
 if [ "$(id -u)" = 0 ]; then echo "Run as your normal user, not with sudo (the script calls sudo itself)."; exit 1; fi
+# Ask for the sudo password once, then keep it valid until the script ends
+# (building aasdk takes about an hour, sudo forgets the password after 15 minutes).
+# In the background (nohup ... &) run "sudo -v" first: a background job cannot ask.
+if [ $DRY = 0 ]; then
+    if ! sudo -n true 2>/dev/null; then
+        if [ -t 0 ]; then sudo -v || exit 1
+        else echo "Needs the sudo password: run  sudo -v  first, then start this again."; exit 1; fi
+    fi
+    ( while kill -0 $$ 2>/dev/null; do sudo -n true 2>/dev/null; sleep 50; done ) &
+fi
 if [ ! -f "$REPO/app/CMakeLists.txt" ]; then echo "Run it from the cloned repository (app/CMakeLists.txt not found)."; exit 1; fi
 . /etc/os-release
 if [ "${VERSION_CODENAME:-}" != "bookworm" ]; then
