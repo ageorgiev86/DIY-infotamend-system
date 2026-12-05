@@ -461,16 +461,17 @@ au.box(10, 15, 205, 280, 'Кодек PCM3168A (I²C 0x44, I²S към Pi)')
 au.part('rt3:PCM3168A', 'PCM3168A', 95, 140,
         {'VIN1+': 'ADC1_P', 'VIN1-': 'ADC1_N', 'VIN2+': 'ADC2_P', 'VIN2-': 'ADC2_N', 'VIN3+': 'ADC3_P', 'VIN3-': 'ADC3_N',
          'SCKAD': 'MCLK', 'SCKDA': 'MCLK', 'BCKAD': 'I2S_BCK', 'BCKDA': 'I2S_BCK',
-         'LRCKAD': 'I2S_LRCK', 'LRCKDA': 'I2S_LRCK', 'DOUT1': 'I2S_DIN', 'DIN1': 'I2S_DOUT',
+         'LRCKAD': 'I2S_LRCK', 'LRCKDA': 'I2S_LRCK', 'DOUT1': 'I2S_DIN', 'DIN1': 'I2S_DOUT', 'DIN2': 'I2S_DOUT',
          '~{RST}': 'CODEC_RST', 'MODE': 'CODEC_MODE', 'MS/ADR0': 'GND', 'MD/ADR1': 'GND',
          'MC/SCL': 'I2C_SCL', 'MDI/SDA': 'I2C_SDA',
-         'VOUT1+': 'DAC_L_P', 'VOUT1-': 'DAC_L_N', 'VOUT2+': 'DAC_R_P', 'VOUT2-': 'DAC_R_N',
+         'VOUT1+': 'DAC_FL_P', 'VOUT1-': 'DAC_FL_N', 'VOUT2+': 'DAC_FR_P', 'VOUT2-': 'DAC_FR_N',
+         'VOUT3+': 'DAC_RL_P', 'VOUT3-': 'DAC_RL_N', 'VOUT4+': 'DAC_RR_P', 'VOUT4-': 'DAC_RR_N',
          'VCOMAD': 'VCOMAD', 'VCOMDA': 'VCOMDA',
          'VCCAD1': '+5VA', 'VCCAD2': '+5VA', 'VCCDA1': '+5VA', 'VCCDA2': '+5VA', 'VDD1': '+3V3', 'VDD2': '+3V3',
          'AGNDAD1': 'GND', 'AGNDAD2': 'GND', 'AGNDDA1': 'GND', 'AGNDDA2': 'GND', 'DGND1': 'GND', 'DGND2': 'GND',
          'EP': 'GND'},
-        nc_ok=('VIN4+', 'VIN4-', 'VIN5+', 'VIN5-', 'VIN6+', 'VIN6-', 'DOUT2', 'DOUT3', 'OVF', 'DIN2', 'DIN3',
-               'DIN4', 'ZERO', 'MDO') + tuple('VOUT%d%s' % (c, s) for c in range(3, 9) for s in '+-'))
+        nc_ok=('VIN4+', 'VIN4-', 'VIN5+', 'VIN5-', 'VIN6+', 'VIN6-', 'DOUT2', 'DOUT3', 'OVF', 'DIN3',
+               'DIN4', 'ZERO', 'MDO') + tuple('VOUT%d%s' % (c, s) for c in range(5, 9) for s in '+-'))
 au.part('Oscillator:ASE-xxxMHz', '24.576 MHz', 40, 40, {'1': '+3V3', '4': '+3V3', '2': 'GND', '3': 'MCLK'}, ref_prefix='X')
 C(au, '100n', 20, 45, '+3V3', 'GND')
 R(au, '10k', 165, 40, '+3V3', 'CODEC_RST')
@@ -488,29 +489,38 @@ for i, (src, ch) in enumerate([('TUNER_L', 1), ('TUNER_R', 2), ('MIC_OUT', 3)]):
 au.text(12, 250, 'MODE и ADR0/ADR1 избират I²C с адрес 0x44: нивото на MODE за I²C\n'
         'да се провери в таблицата на datasheet (тук е 10 kΩ към 3,3 V).\n'
         'Кодекът е master (такт от генератора 24,576 MHz), Pi е slave.\n'
+        'DIN1 → изходи 1–2 (предни), DIN2 → изходи 3–4 (задни). Zero 2 W дава\n'
+        'един стерео поток: DIN2 е вързан към същия, а силата отпред/отзад\n'
+        'се оправя с затихването на всеки канал в кодека. CM4 с TDM: 8 канала по DIN1.\n'
         'Изводите с номер „?n“ в символа не можах да прочета от TI: попълват\n'
         'се от „Pin Functions“ в datasheet, преди да се прави платка.', 1.5)
 
-au.box(210, 15, 410, 120, 'От диференциален изход към обикновен (OPA1678)')
-au.part('Device:R', '10k', 225, 70, {'1': 'VCC_HALF', '2': '+5VA'})
+au.box(210, 15, 410, 120, 'Предни канали: от диференциален изход към обикновен (OPA1678)')
+au.box(415, 15, 582, 125, 'Задни канали (OPA1678)')
+R(au, '10k', 225, 50, '+5VA', 'VCC_HALF')
 R(au, '10k', 225, 95, 'VCC_HALF', 'GND')
 C(au, '10u', 237, 95, 'VCC_HALF', 'GND')
-OPA_REF = next_ref('U')
-for k, (ch, unit) in enumerate([('L', 1), ('R', 2)]):
-    x0 = 265 + k * 70
-    au.part('Amplifier_Operational:OPA1678', 'OPA1678', x0 + 30, 60, {'3': 'DIF_%s_P' % ch, '2': 'DIF_%s_N' % ch, '1': 'LINE_%s_DC' % ch,
-                                                                    '5': 'DIF_%s_P' % ch, '6': 'DIF_%s_N' % ch, '7': 'LINE_%s_DC' % ch},
-            unit=unit, ref=OPA_REF)
-    R(au, '10k', x0, 40, 'DAC_%s_P' % ch, 'DIF_%s_P' % ch, ref=None)
-    R(au, '10k', x0, 85, 'DIF_%s_P' % ch, 'VCC_HALF')
-    R(au, '10k', x0 + 12, 85, 'DAC_%s_N' % ch, 'DIF_%s_N' % ch)
-    R(au, '10k', x0 + 55, 40, 'DIF_%s_N' % ch, 'LINE_%s_DC' % ch)
-    C(au, '2n2', x0 + 55, 85, 'DIF_%s_N' % ch, 'LINE_%s_DC' % ch)
-
-au.part('Amplifier_Operational:OPA1678', 'OPA1678', 395, 95, {'8': '+5VA', '4': 'GND'}, unit=3, ref=OPA_REF)
-C(au, '100n', 380, 105, '+5VA', 'GND')
-au.text(212, 105, 'Изход на кодека ±, усилване 1, филтър около 7 kHz... 70 kHz.\n'
-        'LINE_L/LINE_R са спрямо 2,5 V: към усилвателя минават през кондензатор.', 1.5)
+for pair, chans in enumerate([('FL', 'FR'), ('RL', 'RR')]):
+    ref = next_ref('U')
+    for k, ch in enumerate(chans):
+        x0 = (255 if pair == 0 else 430) + k * 65
+        unit = k + 1
+        au.part('Amplifier_Operational:OPA1678', 'OPA1678', x0 + 30, 60,
+                {'3': 'DIF_%s_P' % ch, '2': 'DIF_%s_N' % ch, '1': 'LINE_%s' % ch,
+                 '5': 'DIF_%s_P' % ch, '6': 'DIF_%s_N' % ch, '7': 'LINE_%s' % ch}, unit=unit, ref=ref)
+        R(au, '10k', x0, 40, 'DAC_%s_P' % ch, 'DIF_%s_P' % ch)
+        R(au, '10k', x0, 85, 'DIF_%s_P' % ch, 'VCC_HALF')
+        R(au, '10k', x0 + 12, 85, 'DAC_%s_N' % ch, 'DIF_%s_N' % ch)
+        R(au, '10k', x0 + 55, 40, 'DIF_%s_N' % ch, 'LINE_%s' % ch)
+        C(au, '470p', x0 + 55, 85, 'DIF_%s_N' % ch, 'LINE_%s' % ch)
+    px = 400 if pair == 0 else 572
+    au.part('Amplifier_Operational:OPA1678', 'OPA1678', px, 95 if pair == 0 else 95, {'8': '+5VA', '4': 'GND'}, unit=3, ref=ref)
+    C(au, '100n', px - 12, 108, '+5VA', 'GND')
+au.text(212, 109, 'Изходи 1–4 на кодека (±): предни ляв/десен, задни ляв/десен.\n'
+        'Усилване 1, филтър около 30 kHz. LINE_* са спрямо 2,5 V:\n'
+        'към усилвателя минават през кондензатор.', 1.5)
+au.text(417, 113, 'Задните канали са отделни: фейдърът\n'
+        'и еквалайзерът са в кодека/софтуера.', 1.5)
 
 au.box(210, 125, 410, 280, 'Усилвател TDA7850 (4 × 50 W) и микрофон')
 au.part('rt3:TDA7850', 'TDA7850', 300, 195,
@@ -519,7 +529,7 @@ au.part('rt3:TDA7850', 'TDA7850', 300, 195,
          '9': 'SPK_FL+', '7': 'SPK_FL-', '5': 'SPK_FR+', '3': 'SPK_FR-', '17': 'SPK_RL+', '19': 'SPK_RL-',
          '21': 'SPK_RR+', '23': 'SPK_RR-', '8': 'GND', '2': 'GND', '18': 'GND', '24': 'GND', '1': 'GND'},
         nc_ok=('25',))
-for i, (src, dst) in enumerate([('LINE_L_DC', 'AMP_IN1'), ('LINE_R_DC', 'AMP_IN2'), ('LINE_L_DC', 'AMP_IN3'), ('LINE_R_DC', 'AMP_IN4')]):
+for i, (src, dst) in enumerate([('LINE_FL', 'AMP_IN1'), ('LINE_FR', 'AMP_IN2'), ('LINE_RL', 'AMP_IN3'), ('LINE_RR', 'AMP_IN4')]):
     C(au, '470n', 222 + i * 10, 150, src, dst)
 C(au, '470n', 265, 150, 'AMP_ACGND', 'GND')
 CP(au, '47u', 277, 150, 'AMP_SVR', 'GND')
@@ -539,8 +549,8 @@ au.text(330, 235, 'GPIO5/6 на Pi са с издърпване нагоре п�
         'включване: транзисторите са отпушени и\n'
         'усилвателят е в STBY и MUTE, докато\n'
         'приложението не ги свали на 0 (без пукане).\n'
-        'Предните сигнали отиват и към задните канали.\n'
-        'Захранване 12 V с дебел проводник; радиатор.', 1.5)
+        'IN1–IN4: предни Л/Д, задни Л/Д, всеки\n'
+        'от свой изход на кодека.\n'        'Захранване 12 V с дебел проводник; радиатор.', 1.5)
 
 # microphone (on the same sheet, lower left of the amp box would be crowded: own small box)
 au.box(10, 285, 205, 410, 'Микрофон: MAX9814 (оригиналният електретен микрофон)')

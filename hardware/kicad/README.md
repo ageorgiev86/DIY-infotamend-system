@@ -9,7 +9,7 @@
 | `pi.kicad_sch` | гребенът на Pi и входовете от колата през PC817 |
 | `can.kicad_sch` | MCP2515 + TJA1055T/3 (комфорт), MCP2515 + SN65HVD230 (CAN IS, план) |
 | `keypad_radio.kicad_sch` | Pro Micro за бутоните на RT3, модул TEF6686 |
-| `audio.kicad_sch` | PCM3168A, OPA1678, TDA7850, MAX9814 |
+| `audio.kicad_sch` | PCM3168A, 2 × OPA1678 (предни и задни канали), TDA7850, MAX9814 |
 | `rt3.kicad_sym` | символите, които ги няма в библиотеката на KiCad |
 | `rt3.pdf` | всичко на 6 страници |
 | `gen_schematic.py` | генераторът: `python3 gen_schematic.py` прави файловете наново |
