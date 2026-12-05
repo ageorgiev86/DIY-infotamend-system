@@ -159,6 +159,12 @@ put /etc/wireplumber/bluetooth.lua.d/60-rt3ui.lua 'bluez_monitor.properties["blu
 put /etc/dbus-1/system.d/rt3ui-ofono.conf "$(sed "s/USERNAME/$USER/" "$REPO/app/deploy/rt3ui-ofono.conf")"
 run sudo systemctl reload dbus || true
 run sudo systemctl enable --now ofono
+# show up on phones as car audio (with no device class some phones hide it from the list)
+if [ -f /etc/bluetooth/main.conf ] && ! grep -q '^Class *= *0x200420' /etc/bluetooth/main.conf; then
+    run sudo sed -i 's/^#\? *Class *=.*/Class = 0x200420/' /etc/bluetooth/main.conf
+    grep -q '^Class *=' /etc/bluetooth/main.conf || run sudo sed -i '/^\[General\]/a Class = 0x200420' /etc/bluetooth/main.conf
+    run sudo systemctl restart bluetooth
+fi
 
 # ---------------------------------------------------------------- 4b. shutting down when the ignition stays off
 
