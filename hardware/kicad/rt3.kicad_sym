@@ -1,0 +1,1096 @@
+(kicad_symbol_lib
+  (version 20220914)
+  (generator rt3_gen)
+  (symbol
+    "TJA1055T3"
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "U" (at 0 11.43 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "TJA1055T/3" (at 0 -11.43 0) (effects (font (size 1.27 1.27))))
+    (property
+      "Footprint"
+      "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"
+      (at 0 0 0)
+      (effects (font (size 1.27 1.27)) hide))
+    (property
+      "Datasheet"
+      "https://www.nxp.com/docs/en/data-sheet/TJA1055.pdf"
+      (at 0 0 0)
+      (effects (font (size 1.27 1.27)) hide))
+    (property
+      "ki_description"
+      "Fault-tolerant low-speed CAN transceiver, 3.3 V I/O"
+      (at 0 0 0)
+      (effects (font (size 1.27 1.27)) hide))
+    (symbol
+      "TJA1055T3_0_1"
+      (rectangle
+        (start -8.89 10.16)
+        (end 8.89 -10.16)
+        (stroke (width 0.254) (type default))
+        (fill (type background))))
+    (symbol
+      "TJA1055T3_1_1"
+      (pin
+        input
+        line
+        (at -11.43 7.62 0)
+        (length 2.54)
+        (name "TXD" (effects (font (size 1.27 1.27))))
+        (number "2" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at -11.43 5.08 0)
+        (length 2.54)
+        (name "RXD" (effects (font (size 1.27 1.27))))
+        (number "3" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at -11.43 2.54 0)
+        (length 2.54)
+        (name "~{ERR}" (effects (font (size 1.27 1.27))))
+        (number "4" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -11.43 0 0)
+        (length 2.54)
+        (name "~{STB}" (effects (font (size 1.27 1.27))))
+        (number "5" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -11.43 -2.54 0)
+        (length 2.54)
+        (name "EN" (effects (font (size 1.27 1.27))))
+        (number "6" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -11.43 -5.08 0)
+        (length 2.54)
+        (name "~{WAKE}" (effects (font (size 1.27 1.27))))
+        (number "7" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at -11.43 -7.62 0)
+        (length 2.54)
+        (name "INH" (effects (font (size 1.27 1.27))))
+        (number "1" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 11.43 7.62 180)
+        (length 2.54)
+        (name "VCC" (effects (font (size 1.27 1.27))))
+        (number "10" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 11.43 5.08 180)
+        (length 2.54)
+        (name "BAT" (effects (font (size 1.27 1.27))))
+        (number "14" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at 11.43 2.54 180)
+        (length 2.54)
+        (name "CANL" (effects (font (size 1.27 1.27))))
+        (number "12" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at 11.43 0 180)
+        (length 2.54)
+        (name "CANH" (effects (font (size 1.27 1.27))))
+        (number "11" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 11.43 -2.54 180)
+        (length 2.54)
+        (name "RTL" (effects (font (size 1.27 1.27))))
+        (number "9" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 11.43 -5.08 180)
+        (length 2.54)
+        (name "RTH" (effects (font (size 1.27 1.27))))
+        (number "8" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 11.43 -7.62 180)
+        (length 2.54)
+        (name "GND" (effects (font (size 1.27 1.27))))
+        (number "13" (effects (font (size 1.27 1.27)))))))
+  (symbol
+    "TDA7850"
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "U" (at 0 21.59 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "TDA7850" (at 0 -21.59 0) (effects (font (size 1.27 1.27))))
+    (property
+      "Footprint"
+      "Package_TO_SOT_THT:TO-220-25_Flexiwatt"
+      (at 0 0 0)
+      (effects (font (size 1.27 1.27)) hide))
+    (property
+      "Datasheet"
+      "https://www.st.com/resource/en/datasheet/tda7850.pdf"
+      (at 0 0 0)
+      (effects (font (size 1.27 1.27)) hide))
+    (property
+      "ki_description"
+      "4 x 50 W MOSFET quad bridge car audio amplifier"
+      (at 0 0 0)
+      (effects (font (size 1.27 1.27)) hide))
+    (symbol
+      "TDA7850_0_1"
+      (rectangle
+        (start -10.16 20.32)
+        (end 10.16 -20.32)
+        (stroke (width 0.254) (type default))
+        (fill (type background))))
+    (symbol
+      "TDA7850_1_1"
+      (pin
+        input
+        line
+        (at -12.7 17.78 0)
+        (length 2.54)
+        (name "IN1" (effects (font (size 1.27 1.27))))
+        (number "11" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -12.7 15.24 0)
+        (length 2.54)
+        (name "IN2" (effects (font (size 1.27 1.27))))
+        (number "12" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -12.7 12.7 0)
+        (length 2.54)
+        (name "IN3" (effects (font (size 1.27 1.27))))
+        (number "15" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -12.7 10.16 0)
+        (length 2.54)
+        (name "IN4" (effects (font (size 1.27 1.27))))
+        (number "14" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at -12.7 5.08 0)
+        (length 2.54)
+        (name "AC-GND" (effects (font (size 1.27 1.27))))
+        (number "16" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at -12.7 2.54 0)
+        (length 2.54)
+        (name "SVR" (effects (font (size 1.27 1.27))))
+        (number "10" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at -12.7 0 0)
+        (length 2.54)
+        (name "S-GND" (effects (font (size 1.27 1.27))))
+        (number "13" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -12.7 -5.08 0)
+        (length 2.54)
+        (name "ST-BY" (effects (font (size 1.27 1.27))))
+        (number "4" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -12.7 -7.62 0)
+        (length 2.54)
+        (name "MUTE" (effects (font (size 1.27 1.27))))
+        (number "22" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at -12.7 -10.16 0)
+        (length 2.54)
+        (name "HSD" (effects (font (size 1.27 1.27))))
+        (number "25" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at -12.7 -15.24 0)
+        (length 2.54)
+        (name "VCC1" (effects (font (size 1.27 1.27))))
+        (number "6" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at -12.7 -17.78 0)
+        (length 2.54)
+        (name "VCC2" (effects (font (size 1.27 1.27))))
+        (number "20" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 12.7 17.78 180)
+        (length 2.54)
+        (name "OUT1+" (effects (font (size 1.27 1.27))))
+        (number "9" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 12.7 15.24 180)
+        (length 2.54)
+        (name "OUT1-" (effects (font (size 1.27 1.27))))
+        (number "7" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 12.7 12.7 180)
+        (length 2.54)
+        (name "OUT2+" (effects (font (size 1.27 1.27))))
+        (number "5" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 12.7 10.16 180)
+        (length 2.54)
+        (name "OUT2-" (effects (font (size 1.27 1.27))))
+        (number "3" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 12.7 7.62 180)
+        (length 2.54)
+        (name "OUT3+" (effects (font (size 1.27 1.27))))
+        (number "17" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 12.7 5.08 180)
+        (length 2.54)
+        (name "OUT3-" (effects (font (size 1.27 1.27))))
+        (number "19" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 12.7 2.54 180)
+        (length 2.54)
+        (name "OUT4+" (effects (font (size 1.27 1.27))))
+        (number "21" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 12.7 0 180)
+        (length 2.54)
+        (name "OUT4-" (effects (font (size 1.27 1.27))))
+        (number "23" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 12.7 -5.08 180)
+        (length 2.54)
+        (name "PGND1" (effects (font (size 1.27 1.27))))
+        (number "8" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 12.7 -7.62 180)
+        (length 2.54)
+        (name "PGND2" (effects (font (size 1.27 1.27))))
+        (number "2" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 12.7 -10.16 180)
+        (length 2.54)
+        (name "PGND3" (effects (font (size 1.27 1.27))))
+        (number "18" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 12.7 -12.7 180)
+        (length 2.54)
+        (name "PGND4" (effects (font (size 1.27 1.27))))
+        (number "24" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 12.7 -15.24 180)
+        (length 2.54)
+        (name "TAB" (effects (font (size 1.27 1.27))))
+        (number "1" (effects (font (size 1.27 1.27)))))))
+  (symbol
+    "PCM3168A"
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "U" (at 0 49.53 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "PCM3168A" (at 0 -49.53 0) (effects (font (size 1.27 1.27))))
+    (property
+      "Footprint"
+      "Package_QFP:HTQFP-64-1EP_10x10mm_P0.5mm_EP8x8mm"
+      (at 0 0 0)
+      (effects (font (size 1.27 1.27)) hide))
+    (property
+      "Datasheet"
+      "https://www.ti.com/lit/ds/symlink/pcm3168a.pdf"
+      (at 0 0 0)
+      (effects (font (size 1.27 1.27)) hide))
+    (property
+      "ki_description"
+      "24-bit 6-in / 8-out audio codec, differential I/O. Pins \"?n\": check the TI data sheet."
+      (at 0 0 0)
+      (effects (font (size 1.27 1.27)) hide))
+    (symbol
+      "PCM3168A_0_1"
+      (rectangle
+        (start -15.24 48.26)
+        (end 15.24 -48.26)
+        (stroke (width 0.254) (type default))
+        (fill (type background))))
+    (symbol
+      "PCM3168A_1_1"
+      (pin
+        input
+        line
+        (at -17.78 45.72 0)
+        (length 2.54)
+        (name "VIN1+" (effects (font (size 1.27 1.27))))
+        (number "52" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 43.18 0)
+        (length 2.54)
+        (name "VIN1-" (effects (font (size 1.27 1.27))))
+        (number "51" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 40.64 0)
+        (length 2.54)
+        (name "VIN2+" (effects (font (size 1.27 1.27))))
+        (number "?1" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 38.1 0)
+        (length 2.54)
+        (name "VIN2-" (effects (font (size 1.27 1.27))))
+        (number "?2" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 35.56 0)
+        (length 2.54)
+        (name "VIN3+" (effects (font (size 1.27 1.27))))
+        (number "?3" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 33.02 0)
+        (length 2.54)
+        (name "VIN3-" (effects (font (size 1.27 1.27))))
+        (number "?4" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 30.48 0)
+        (length 2.54)
+        (name "VIN4+" (effects (font (size 1.27 1.27))))
+        (number "?5" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 27.94 0)
+        (length 2.54)
+        (name "VIN4-" (effects (font (size 1.27 1.27))))
+        (number "?6" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 25.4 0)
+        (length 2.54)
+        (name "VIN5+" (effects (font (size 1.27 1.27))))
+        (number "?7" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 22.86 0)
+        (length 2.54)
+        (name "VIN5-" (effects (font (size 1.27 1.27))))
+        (number "?8" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 20.32 0)
+        (length 2.54)
+        (name "VIN6+" (effects (font (size 1.27 1.27))))
+        (number "64" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 17.78 0)
+        (length 2.54)
+        (name "VIN6-" (effects (font (size 1.27 1.27))))
+        (number "?9" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 12.7 0)
+        (length 2.54)
+        (name "SCKAD" (effects (font (size 1.27 1.27))))
+        (number "?10" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -17.78 10.16 0)
+        (length 2.54)
+        (name "BCKAD" (effects (font (size 1.27 1.27))))
+        (number "7" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -17.78 7.62 0)
+        (length 2.54)
+        (name "LRCKAD" (effects (font (size 1.27 1.27))))
+        (number "6" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at -17.78 5.08 0)
+        (length 2.54)
+        (name "DOUT1" (effects (font (size 1.27 1.27))))
+        (number "8" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at -17.78 2.54 0)
+        (length 2.54)
+        (name "DOUT2" (effects (font (size 1.27 1.27))))
+        (number "9" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at -17.78 0 0)
+        (length 2.54)
+        (name "DOUT3" (effects (font (size 1.27 1.27))))
+        (number "10" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at -17.78 -2.54 0)
+        (length 2.54)
+        (name "OVF" (effects (font (size 1.27 1.27))))
+        (number "5" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 -7.62 0)
+        (length 2.54)
+        (name "SCKDA" (effects (font (size 1.27 1.27))))
+        (number "?11" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -17.78 -10.16 0)
+        (length 2.54)
+        (name "BCKDA" (effects (font (size 1.27 1.27))))
+        (number "36" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -17.78 -12.7 0)
+        (length 2.54)
+        (name "LRCKDA" (effects (font (size 1.27 1.27))))
+        (number "?12" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 -15.24 0)
+        (length 2.54)
+        (name "DIN1" (effects (font (size 1.27 1.27))))
+        (number "?13" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 -17.78 0)
+        (length 2.54)
+        (name "DIN2" (effects (font (size 1.27 1.27))))
+        (number "?14" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 -20.32 0)
+        (length 2.54)
+        (name "DIN3" (effects (font (size 1.27 1.27))))
+        (number "?15" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 -22.86 0)
+        (length 2.54)
+        (name "DIN4" (effects (font (size 1.27 1.27))))
+        (number "?16" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at -17.78 -25.4 0)
+        (length 2.54)
+        (name "ZERO" (effects (font (size 1.27 1.27))))
+        (number "13" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 -30.48 0)
+        (length 2.54)
+        (name "~{RST}" (effects (font (size 1.27 1.27))))
+        (number "4" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 -33.02 0)
+        (length 2.54)
+        (name "MODE" (effects (font (size 1.27 1.27))))
+        (number "48" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 -35.56 0)
+        (length 2.54)
+        (name "MS/ADR0" (effects (font (size 1.27 1.27))))
+        (number "45" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 -38.1 0)
+        (length 2.54)
+        (name "MD/ADR1" (effects (font (size 1.27 1.27))))
+        (number "?17" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -17.78 -40.64 0)
+        (length 2.54)
+        (name "MC/SCL" (effects (font (size 1.27 1.27))))
+        (number "?18" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -17.78 -43.18 0)
+        (length 2.54)
+        (name "MDI/SDA" (effects (font (size 1.27 1.27))))
+        (number "?19" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at -17.78 -45.72 0)
+        (length 2.54)
+        (name "MDO" (effects (font (size 1.27 1.27))))
+        (number "?20" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 45.72 180)
+        (length 2.54)
+        (name "VOUT1+" (effects (font (size 1.27 1.27))))
+        (number "31" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 43.18 180)
+        (length 2.54)
+        (name "VOUT1-" (effects (font (size 1.27 1.27))))
+        (number "32" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 40.64 180)
+        (length 2.54)
+        (name "VOUT2+" (effects (font (size 1.27 1.27))))
+        (number "29" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 38.1 180)
+        (length 2.54)
+        (name "VOUT2-" (effects (font (size 1.27 1.27))))
+        (number "30" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 35.56 180)
+        (length 2.54)
+        (name "VOUT3+" (effects (font (size 1.27 1.27))))
+        (number "27" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 33.02 180)
+        (length 2.54)
+        (name "VOUT3-" (effects (font (size 1.27 1.27))))
+        (number "28" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 30.48 180)
+        (length 2.54)
+        (name "VOUT4+" (effects (font (size 1.27 1.27))))
+        (number "25" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 27.94 180)
+        (length 2.54)
+        (name "VOUT4-" (effects (font (size 1.27 1.27))))
+        (number "26" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 25.4 180)
+        (length 2.54)
+        (name "VOUT5+" (effects (font (size 1.27 1.27))))
+        (number "23" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 22.86 180)
+        (length 2.54)
+        (name "VOUT5-" (effects (font (size 1.27 1.27))))
+        (number "24" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 20.32 180)
+        (length 2.54)
+        (name "VOUT6+" (effects (font (size 1.27 1.27))))
+        (number "21" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 17.78 180)
+        (length 2.54)
+        (name "VOUT6-" (effects (font (size 1.27 1.27))))
+        (number "22" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 15.24 180)
+        (length 2.54)
+        (name "VOUT7+" (effects (font (size 1.27 1.27))))
+        (number "19" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 12.7 180)
+        (length 2.54)
+        (name "VOUT7-" (effects (font (size 1.27 1.27))))
+        (number "20" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 10.16 180)
+        (length 2.54)
+        (name "VOUT8+" (effects (font (size 1.27 1.27))))
+        (number "17" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 17.78 7.62 180)
+        (length 2.54)
+        (name "VOUT8-" (effects (font (size 1.27 1.27))))
+        (number "18" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 17.78 2.54 180)
+        (length 2.54)
+        (name "VCOMAD" (effects (font (size 1.27 1.27))))
+        (number "1" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 17.78 0 180)
+        (length 2.54)
+        (name "VCOMDA" (effects (font (size 1.27 1.27))))
+        (number "15" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 17.78 -5.08 180)
+        (length 2.54)
+        (name "VCCAD1" (effects (font (size 1.27 1.27))))
+        (number "49" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 17.78 -7.62 180)
+        (length 2.54)
+        (name "VCCAD2" (effects (font (size 1.27 1.27))))
+        (number "3" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 17.78 -10.16 180)
+        (length 2.54)
+        (name "VCCDA1" (effects (font (size 1.27 1.27))))
+        (number "?21" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 17.78 -12.7 180)
+        (length 2.54)
+        (name "VCCDA2" (effects (font (size 1.27 1.27))))
+        (number "?22" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 17.78 -15.24 180)
+        (length 2.54)
+        (name "VDD1" (effects (font (size 1.27 1.27))))
+        (number "46" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 17.78 -17.78 180)
+        (length 2.54)
+        (name "VDD2" (effects (font (size 1.27 1.27))))
+        (number "12" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 17.78 -22.86 180)
+        (length 2.54)
+        (name "AGNDAD1" (effects (font (size 1.27 1.27))))
+        (number "50" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 17.78 -25.4 180)
+        (length 2.54)
+        (name "AGNDAD2" (effects (font (size 1.27 1.27))))
+        (number "2" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 17.78 -27.94 180)
+        (length 2.54)
+        (name "AGNDDA1" (effects (font (size 1.27 1.27))))
+        (number "16" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 17.78 -30.48 180)
+        (length 2.54)
+        (name "AGNDDA2" (effects (font (size 1.27 1.27))))
+        (number "?23" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 17.78 -33.02 180)
+        (length 2.54)
+        (name "DGND1" (effects (font (size 1.27 1.27))))
+        (number "47" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 17.78 -35.56 180)
+        (length 2.54)
+        (name "DGND2" (effects (font (size 1.27 1.27))))
+        (number "11" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 17.78 -38.1 180)
+        (length 2.54)
+        (name "EP" (effects (font (size 1.27 1.27))))
+        (number "65" (effects (font (size 1.27 1.27)))))))
+  (symbol
+    "TEF6686_Module"
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "M" (at 0 8.89 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "TEF6686 модул" (at 0 -6.35 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+    (property
+      "ki_description"
+      "NXP TEF6686 tuner module, I2C 0x64. Header numbers depend on the board."
+      (at 0 0 0)
+      (effects (font (size 1.27 1.27)) hide))
+    (symbol
+      "TEF6686_Module_0_1"
+      (rectangle
+        (start -10.16 7.62)
+        (end 10.16 -5.08)
+        (stroke (width 0.254) (type default))
+        (fill (type background))))
+    (symbol
+      "TEF6686_Module_1_1"
+      (pin
+        power_in
+        line
+        (at -12.7 5.08 0)
+        (length 2.54)
+        (name "VCC" (effects (font (size 1.27 1.27))))
+        (number "1" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at -12.7 2.54 0)
+        (length 2.54)
+        (name "GND" (effects (font (size 1.27 1.27))))
+        (number "2" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -12.7 0 0)
+        (length 2.54)
+        (name "SDA" (effects (font (size 1.27 1.27))))
+        (number "3" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -12.7 -2.54 0)
+        (length 2.54)
+        (name "SCL" (effects (font (size 1.27 1.27))))
+        (number "4" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 12.7 5.08 180)
+        (length 2.54)
+        (name "ANT_FM" (effects (font (size 1.27 1.27))))
+        (number "5" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 12.7 2.54 180)
+        (length 2.54)
+        (name "ANT_GND" (effects (font (size 1.27 1.27))))
+        (number "6" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 12.7 0 180)
+        (length 2.54)
+        (name "AUDIO_L" (effects (font (size 1.27 1.27))))
+        (number "7" (effects (font (size 1.27 1.27)))))
+      (pin
+        output
+        line
+        (at 12.7 -2.54 180)
+        (length 2.54)
+        (name "AUDIO_R" (effects (font (size 1.27 1.27))))
+        (number "8" (effects (font (size 1.27 1.27)))))))
+  (symbol
+    "ProMicro_3V3"
+    (in_bom yes)
+    (on_board yes)
+    (property "Reference" "M" (at 0 19.05 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "Pro Micro 3,3 V" (at 0 -19.05 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+    (property
+      "ki_description"
+      "SparkFun Pro Micro 3.3 V / 8 MHz. D17 (PB0) is a wire soldered to the RX LED line."
+      (at 0 0 0)
+      (effects (font (size 1.27 1.27)) hide))
+    (symbol
+      "ProMicro_3V3_0_1"
+      (rectangle
+        (start -11.43 17.78)
+        (end 11.43 -17.78)
+        (stroke (width 0.254) (type default))
+        (fill (type background))))
+    (symbol
+      "ProMicro_3V3_1_1"
+      (pin
+        output
+        line
+        (at -13.97 15.24 0)
+        (length 2.54)
+        (name "TX0/D1" (effects (font (size 1.27 1.27))))
+        (number "1" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at -13.97 12.7 0)
+        (length 2.54)
+        (name "RX1/D0" (effects (font (size 1.27 1.27))))
+        (number "2" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at -13.97 10.16 0)
+        (length 2.54)
+        (name "GND" (effects (font (size 1.27 1.27))))
+        (number "3" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at -13.97 7.62 0)
+        (length 2.54)
+        (name "GND" (effects (font (size 1.27 1.27))))
+        (number "4" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -13.97 5.08 0)
+        (length 2.54)
+        (name "D2" (effects (font (size 1.27 1.27))))
+        (number "5" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -13.97 2.54 0)
+        (length 2.54)
+        (name "D3" (effects (font (size 1.27 1.27))))
+        (number "6" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -13.97 0 0)
+        (length 2.54)
+        (name "D4" (effects (font (size 1.27 1.27))))
+        (number "7" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -13.97 -2.54 0)
+        (length 2.54)
+        (name "D5" (effects (font (size 1.27 1.27))))
+        (number "8" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -13.97 -5.08 0)
+        (length 2.54)
+        (name "D6" (effects (font (size 1.27 1.27))))
+        (number "9" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -13.97 -7.62 0)
+        (length 2.54)
+        (name "D7" (effects (font (size 1.27 1.27))))
+        (number "10" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -13.97 -10.16 0)
+        (length 2.54)
+        (name "D8" (effects (font (size 1.27 1.27))))
+        (number "11" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at -13.97 -12.7 0)
+        (length 2.54)
+        (name "D9" (effects (font (size 1.27 1.27))))
+        (number "12" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_in
+        line
+        (at 13.97 15.24 180)
+        (length 2.54)
+        (name "RAW" (effects (font (size 1.27 1.27))))
+        (number "24" (effects (font (size 1.27 1.27)))))
+      (pin
+        passive
+        line
+        (at 13.97 12.7 180)
+        (length 2.54)
+        (name "GND" (effects (font (size 1.27 1.27))))
+        (number "23" (effects (font (size 1.27 1.27)))))
+      (pin
+        input
+        line
+        (at 13.97 10.16 180)
+        (length 2.54)
+        (name "RST" (effects (font (size 1.27 1.27))))
+        (number "22" (effects (font (size 1.27 1.27)))))
+      (pin
+        power_out
+        line
+        (at 13.97 7.62 180)
+        (length 2.54)
+        (name "VCC" (effects (font (size 1.27 1.27))))
+        (number "21" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at 13.97 5.08 180)
+        (length 2.54)
+        (name "A3" (effects (font (size 1.27 1.27))))
+        (number "20" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at 13.97 2.54 180)
+        (length 2.54)
+        (name "A2" (effects (font (size 1.27 1.27))))
+        (number "19" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at 13.97 0 180)
+        (length 2.54)
+        (name "A1" (effects (font (size 1.27 1.27))))
+        (number "18" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at 13.97 -2.54 180)
+        (length 2.54)
+        (name "A0" (effects (font (size 1.27 1.27))))
+        (number "17" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at 13.97 -5.08 180)
+        (length 2.54)
+        (name "D15" (effects (font (size 1.27 1.27))))
+        (number "16" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at 13.97 -7.62 180)
+        (length 2.54)
+        (name "D14" (effects (font (size 1.27 1.27))))
+        (number "15" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at 13.97 -10.16 180)
+        (length 2.54)
+        (name "D16" (effects (font (size 1.27 1.27))))
+        (number "14" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at 13.97 -12.7 180)
+        (length 2.54)
+        (name "D10" (effects (font (size 1.27 1.27))))
+        (number "13" (effects (font (size 1.27 1.27)))))
+      (pin
+        bidirectional
+        line
+        (at 13.97 -15.24 180)
+        (length 2.54)
+        (name "D17/PB0 (жица)" (effects (font (size 1.27 1.27))))
+        (number "25" (effects (font (size 1.27 1.27))))))))

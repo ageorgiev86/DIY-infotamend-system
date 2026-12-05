@@ -1,0 +1,107 @@
+(kicad_sch
+  (version 20230121)
+  (generator eeschema)
+  (uuid "389ceac3-db76-4395-92c8-3cf8c8982aec")
+  (paper "A4")
+  (title_block
+    (title "RT3 заместител: схема на свързване")
+    (date "2026-12-05")
+    (rev "0.1")
+    (company "Citroën C5 II Break 2.0 HDi"))
+  (lib_symbols)
+  (sheet
+    (at 20 40)
+    (size 70 40)
+    (fields_autoplaced)
+    (stroke (width 0.1524) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid "c750b96a-991e-4752-bdda-14de520fc7e1")
+    (property
+      "Sheetname"
+      "Захранване"
+      (at 20 39.3 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property
+      "Sheetfile"
+      "power.kicad_sch"
+      (at 20 80.6 0)
+      (effects (font (size 1.27 1.27)) (justify left top)))
+    (instances (project "rt3" (path "/389ceac3-db76-4395-92c8-3cf8c8982aec" (page "2")))))
+  (sheet
+    (at 110 40)
+    (size 70 40)
+    (fields_autoplaced)
+    (stroke (width 0.1524) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid "eef8c375-ac8d-40b4-bc31-404d4fa5682b")
+    (property
+      "Sheetname"
+      "Raspberry Pi и входове"
+      (at 110 39.3 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property
+      "Sheetfile"
+      "pi.kicad_sch"
+      (at 110 80.6 0)
+      (effects (font (size 1.27 1.27)) (justify left top)))
+    (instances (project "rt3" (path "/389ceac3-db76-4395-92c8-3cf8c8982aec" (page "3")))))
+  (sheet
+    (at 200 40)
+    (size 70 40)
+    (fields_autoplaced)
+    (stroke (width 0.1524) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid "b2ae8662-8e7b-4abf-b3dd-192748c40b4c")
+    (property
+      "Sheetname"
+      "CAN"
+      (at 200 39.3 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property
+      "Sheetfile"
+      "can.kicad_sch"
+      (at 200 80.6 0)
+      (effects (font (size 1.27 1.27)) (justify left top)))
+    (instances (project "rt3" (path "/389ceac3-db76-4395-92c8-3cf8c8982aec" (page "4")))))
+  (sheet
+    (at 20 100)
+    (size 70 40)
+    (fields_autoplaced)
+    (stroke (width 0.1524) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid "5910ae8e-061f-46ba-af09-ca60716ea437")
+    (property
+      "Sheetname"
+      "Клавиатура и радио"
+      (at 20 99.3 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property
+      "Sheetfile"
+      "keypad_radio.kicad_sch"
+      (at 20 140.6 0)
+      (effects (font (size 1.27 1.27)) (justify left top)))
+    (instances (project "rt3" (path "/389ceac3-db76-4395-92c8-3cf8c8982aec" (page "5")))))
+  (sheet
+    (at 110 100)
+    (size 70 40)
+    (fields_autoplaced)
+    (stroke (width 0.1524) (type solid))
+    (fill (color 0 0 0 0))
+    (uuid "ea6e4c0e-f8ce-4ae6-9b65-ce31e356f3be")
+    (property
+      "Sheetname"
+      "Звук"
+      (at 110 99.3 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property
+      "Sheetfile"
+      "audio.kicad_sch"
+      (at 110 140.6 0)
+      (effects (font (size 1.27 1.27)) (justify left top)))
+    (instances (project "rt3" (path "/389ceac3-db76-4395-92c8-3cf8c8982aec" (page "6")))))
+  (text
+    "Схема на свързване: RT3 заместител с Raspberry Pi Zero 2 W (тестова версия).\nВсеки извод е с етикет на мрежата; изводи с едно и също име са свързани.\nГенерира се с hardware/kicad/gen_schematic.py.\n„План“ = изводът е избран, софтуерът още не е написан.\nИзводите „?n“ на PCM3168A трябва да се попълнят от datasheet на TI преди платка."
+    (at 20 145 0)
+    (effects (font (size 2 2)) (justify left top))
+    (uuid "ebb74be5-4752-4e56-876c-49d0092f749b"))
+  (sheet_instances (path "/" (page "1"))))
