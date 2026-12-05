@@ -1,7 +1,7 @@
 (kicad_sch
   (version 20230121)
   (generator eeschema)
-  (uuid "df61b35b-e67b-4c94-ad4a-f9c851af55fa")
+  (uuid "74cdeebd-7827-41c2-ab10-7ca24fdc0d09")
   (paper "A4")
   (title_block
     (title "RT3 заместител: схема на свързване")
@@ -15,7 +15,7 @@
     (fields_autoplaced)
     (stroke (width 0.1524) (type solid))
     (fill (color 0 0 0 0))
-    (uuid "80d21164-af05-4f6f-84c3-47a0babfbfb9")
+    (uuid "4efde9f5-a627-448c-ac13-d30129d97c84")
     (property
       "Sheetname"
       "Захранване"
@@ -26,14 +26,14 @@
       "power.kicad_sch"
       (at 20 80.6 0)
       (effects (font (size 1.27 1.27)) (justify left top)))
-    (instances (project "rt3" (path "/df61b35b-e67b-4c94-ad4a-f9c851af55fa" (page "2")))))
+    (instances (project "rt3" (path "/74cdeebd-7827-41c2-ab10-7ca24fdc0d09" (page "2")))))
   (sheet
     (at 110 40)
     (size 70 40)
     (fields_autoplaced)
     (stroke (width 0.1524) (type solid))
     (fill (color 0 0 0 0))
-    (uuid "b7253414-e68a-4b08-bde8-085cd84743a3")
+    (uuid "ab9086e9-4a60-461e-8b58-9cc8401ac370")
     (property
       "Sheetname"
       "Raspberry Pi и входове"
@@ -44,14 +44,14 @@
       "pi.kicad_sch"
       (at 110 80.6 0)
       (effects (font (size 1.27 1.27)) (justify left top)))
-    (instances (project "rt3" (path "/df61b35b-e67b-4c94-ad4a-f9c851af55fa" (page "3")))))
+    (instances (project "rt3" (path "/74cdeebd-7827-41c2-ab10-7ca24fdc0d09" (page "3")))))
   (sheet
     (at 200 40)
     (size 70 40)
     (fields_autoplaced)
     (stroke (width 0.1524) (type solid))
     (fill (color 0 0 0 0))
-    (uuid "ce9ff068-7469-41cd-be1a-675d43b85331")
+    (uuid "5bc9d909-7018-4292-b9ab-c716724db4d5")
     (property
       "Sheetname"
       "CAN"
@@ -62,14 +62,14 @@
       "can.kicad_sch"
       (at 200 80.6 0)
       (effects (font (size 1.27 1.27)) (justify left top)))
-    (instances (project "rt3" (path "/df61b35b-e67b-4c94-ad4a-f9c851af55fa" (page "4")))))
+    (instances (project "rt3" (path "/74cdeebd-7827-41c2-ab10-7ca24fdc0d09" (page "4")))))
   (sheet
     (at 20 100)
     (size 70 40)
     (fields_autoplaced)
     (stroke (width 0.1524) (type solid))
     (fill (color 0 0 0 0))
-    (uuid "44238a0f-7cf3-4d73-b60b-e8b4b353e38f")
+    (uuid "734cc11f-66ee-4294-9afa-08b22ebd9a3e")
     (property
       "Sheetname"
       "Клавиатура и радио"
@@ -80,14 +80,14 @@
       "keypad_radio.kicad_sch"
       (at 20 140.6 0)
       (effects (font (size 1.27 1.27)) (justify left top)))
-    (instances (project "rt3" (path "/df61b35b-e67b-4c94-ad4a-f9c851af55fa" (page "5")))))
+    (instances (project "rt3" (path "/74cdeebd-7827-41c2-ab10-7ca24fdc0d09" (page "5")))))
   (sheet
     (at 110 100)
     (size 70 40)
     (fields_autoplaced)
     (stroke (width 0.1524) (type solid))
     (fill (color 0 0 0 0))
-    (uuid "b270f36c-9c13-4629-999f-1a2281c1104d")
+    (uuid "39e45565-abb7-4186-9e7a-b2a54b3e5560")
     (property
       "Sheetname"
       "Звук"
@@ -98,10 +98,10 @@
       "audio.kicad_sch"
       (at 110 140.6 0)
       (effects (font (size 1.27 1.27)) (justify left top)))
-    (instances (project "rt3" (path "/df61b35b-e67b-4c94-ad4a-f9c851af55fa" (page "6")))))
+    (instances (project "rt3" (path "/74cdeebd-7827-41c2-ab10-7ca24fdc0d09" (page "6")))))
   (text
     "Схема на свързване: RT3 заместител с Raspberry Pi Zero 2 W (тестова версия).\nВсеки извод е с етикет на мрежата; изводи с едно и също име са свързани.\nГенерира се с hardware/kicad/gen_schematic.py.\n„План“ = изводът е избран, софтуерът още не е написан.\nИзводите „?n“ на PCM3168A трябва да се попълнят от datasheet на TI преди платка."
     (at 20 145 0)
     (effects (font (size 2 2)) (justify left top))
-    (uuid "5307f8af-2526-4a48-be80-1ac153e054b1"))
+    (uuid "fc82cd0c-846e-4544-8936-f86b0708645b"))
   (sheet_instances (path "/" (page "1"))))

@@ -461,22 +461,24 @@ au.box(10, 15, 205, 280, 'Кодек PCM3168A (I²C 0x44, I²S към Pi)')
 au.part('rt3:PCM3168A', 'PCM3168A', 95, 140,
         {'VIN1+': 'ADC1_P', 'VIN1-': 'ADC1_N', 'VIN2+': 'ADC2_P', 'VIN2-': 'ADC2_N', 'VIN3+': 'ADC3_P', 'VIN3-': 'ADC3_N',
          'SCKAD': 'MCLK', 'SCKDA': 'MCLK', 'BCKAD': 'I2S_BCK', 'BCKDA': 'I2S_BCK',
-         'LRCKAD': 'I2S_LRCK', 'LRCKDA': 'I2S_LRCK', 'DOUT1': 'I2S_DIN', 'DIN1': 'I2S_DOUT', 'DIN2': 'I2S_DOUT',
+         'LRCKAD': 'I2S_LRCK', 'LRCKDA': 'I2S_LRCK', 'DOUT1': 'I2S_DIN', 'DIN1': 'I2S_DOUT', 'DIN2': 'I2S_DOUT', 'DIN3': 'I2S_DOUT',
          '~{RST}': 'CODEC_RST', 'MODE': 'CODEC_MODE', 'MS/ADR0': 'GND', 'MD/ADR1': 'GND',
          'MC/SCL': 'I2C_SCL', 'MDI/SDA': 'I2C_SDA',
          'VOUT1+': 'DAC_FL_P', 'VOUT1-': 'DAC_FL_N', 'VOUT2+': 'DAC_FR_P', 'VOUT2-': 'DAC_FR_N',
          'VOUT3+': 'DAC_RL_P', 'VOUT3-': 'DAC_RL_N', 'VOUT4+': 'DAC_RR_P', 'VOUT4-': 'DAC_RR_N',
+         'VOUT5+': 'DAC_SUB1_P', 'VOUT5-': 'DAC_SUB1_N', 'VOUT6+': 'DAC_SUB2_P', 'VOUT6-': 'DAC_SUB2_N',
          'VCOMAD': 'VCOMAD', 'VCOMDA': 'VCOMDA',
          'VCCAD1': '+5VA', 'VCCAD2': '+5VA', 'VCCDA1': '+5VA', 'VCCDA2': '+5VA', 'VDD1': '+3V3', 'VDD2': '+3V3',
          'AGNDAD1': 'GND', 'AGNDAD2': 'GND', 'AGNDDA1': 'GND', 'AGNDDA2': 'GND', 'DGND1': 'GND', 'DGND2': 'GND',
          'EP': 'GND'},
-        nc_ok=('VIN4+', 'VIN4-', 'VIN5+', 'VIN5-', 'VIN6+', 'VIN6-', 'DOUT2', 'DOUT3', 'OVF', 'DIN3',
-               'DIN4', 'ZERO', 'MDO') + tuple('VOUT%d%s' % (c, s) for c in range(5, 9) for s in '+-'))
+        nc_ok=('VIN4+', 'VIN4-', 'VIN5+', 'VIN5-', 'VIN6+', 'VIN6-', 'DOUT2', 'DOUT3', 'OVF',
+               'DIN4', 'ZERO', 'MDO') + tuple('VOUT%d%s' % (c, s) for c in range(7, 9) for s in '+-'))
+au.text(140, 75, 'VOUT5 и VOUT6 (DAC_SUB1/DAC_SUB2): изходи\nза субуфер, свързват се по-късно\n(усилвател за субуфер).\nDIN3 носи VOUT5–6.', 1.5)
 au.part('Oscillator:ASE-xxxMHz', '24.576 MHz', 40, 40, {'1': '+3V3', '4': '+3V3', '2': 'GND', '3': 'MCLK'}, ref_prefix='X')
 C(au, '100n', 20, 45, '+3V3', 'GND')
 R(au, '10k', 165, 40, '+3V3', 'CODEC_RST')
 C(au, '1u', 180, 45, 'CODEC_RST', 'GND')
-R(au, '10k', 165, 60, '+3V3', 'CODEC_MODE')
+R(au, '10k', 195, 62, '+3V3', 'CODEC_MODE')
 C(au, '10u', 20, 240, 'VCOMAD', 'GND')
 C(au, '10u', 32, 240, 'VCOMDA', 'GND')
 for i, (net, val) in enumerate([('+5VA', '10u'), ('+5VA', '100n'), ('+5VA', '100n'), ('+3V3', '10u'),
