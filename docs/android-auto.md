@@ -48,7 +48,15 @@ sudo nmcli con add type wifi ifname wlan0 con-name aa-hotspot autoconnect yes \
 sudo nmcli con up aa-hotspot
 ```
 
-**Внимание:** след това Pi вече не е в домашната Wi-Fi мрежа. За SSH свържете компютъра към `C5-AndroidAuto` и влезте с `ssh ПОТРЕБИТЕЛ@10.0.0.1`. Връщане към домашната мрежа: `sudo nmcli con down aa-hotspot`.
+**Внимание:** след това Pi вече не е в домашната Wi-Fi мрежа. За SSH свържете компютъра към `C5-AndroidAuto` и влезте с `ssh ПОТРЕБИТЕЛ@10.0.0.1`.
+
+Превключване (Zero 2 W има един Wi-Fi чип: или мрежата на колата, или домашната):
+
+```sh
+bash app/deploy/wifi.sh home    # домашната мрежа, с интернет (за обновяване), до следващия рестарт
+bash app/deploy/wifi.sh aa      # обратно мрежата за Android Auto
+bash app/deploy/wifi.sh         # коя е включена сега
+```
 
 **Zero 2 W има само 2,4 GHz.** Някои телефони искат 5 GHz за безжичен Android Auto. Тогава екранът казва „телефонът не поддържа канала на мрежата (може да иска 5 GHz)“. CM4 има и 5 GHz: там вместо `band bg` се пише `802-11-wireless.band a 802-11-wireless.channel 36`.
 

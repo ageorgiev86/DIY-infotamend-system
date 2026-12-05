@@ -156,6 +156,10 @@ done
 
 say "Bluetooth: calls through oFono, rights"
 put /etc/wireplumber/bluetooth.lua.d/60-rt3ui.lua 'bluez_monitor.properties["bluez5.hfphsp-backend"] = "ofono"'
+# WirePlumber 0.5 (Raspberry Pi OS Trixie) no longer reads the .lua file above
+put /etc/wireplumber/wireplumber.conf.d/60-rt3ui.conf 'monitor.bluez.properties = {
+  bluez5.hfphsp-backend = "ofono"
+}'
 put /etc/dbus-1/system.d/rt3ui-ofono.conf "$(sed "s/USERNAME/$USER/" "$REPO/app/deploy/rt3ui-ofono.conf")"
 run sudo systemctl reload dbus || true
 run sudo systemctl enable --now ofono
@@ -209,7 +213,15 @@ if [ $AASDK = 1 ]; then
         run sudo apt-get install -y libboost-system-dev libboost-log-dev libusb-1.0-0-dev libssl-dev \
             libprotobuf-dev protobuf-compiler libabsl-dev
         SRC="$HOME/src/aasdk"
-        [ -d "$SRC" ] || run git clone --depth 1 https://github.com/opencardev/aasdk.git "$SRC"
+        # the version the app was built and tested with
+        AASDK_REV=9bf6adf933665dee26532201719fac14a047ccf1
+        if [ ! -d "$SRC/.git" ]; then
+            run mkdir -p "$SRC"
+            run git -C "$SRC" init -q
+            run git -C "$SRC" remote add origin https://github.com/opencardev/aasdk.git
+        fi
+        run git -C "$SRC" fetch --depth 1 origin "$AASDK_REV"
+        run git -C "$SRC" checkout -q FETCH_HEAD
         run cmake -S "$SRC" -B "$SRC/build" -DCMAKE_BUILD_TYPE=Release -DSKIP_BUILD_PROTOBUF=ON -DSKIP_BUILD_ABSL=ON
         run cmake --build "$SRC/build" -j"$([ "$MEM_MB" -lt 1500 ] && echo 1 || echo 3)"
         run sudo cmake --install "$SRC/build"
@@ -333,6 +345,7 @@ if [ -n "$HOTSPOT_PASS" ]; then
     if [ ${#HOTSPOT_PASS} -lt 8 ]; then echo "The Wi-Fi password needs at least 8 characters."; exit 1; fi
     BAND="bg"; CHANNEL=""
     if [[ "$MODEL" == *"Compute Module 4"* ]]; then BAND=a; CHANNEL="802-11-wireless.channel 36"; fi
+    dpkg -s dnsmasq-base > /dev/null 2>&1 || run sudo apt-get install -y dnsmasq-base
     if nmcli -t -f NAME con show 2>/dev/null | grep -qx aa-hotspot; then note "already set up (aa-hotspot)"
     else
         # shellcheck disable=SC2086
@@ -348,6 +361,7 @@ if [ -n "$HOTSPOT_PASS" ]; then
     fi
     note "From the next start the Pi makes the '$SSID' network instead of joining your home Wi-Fi."
     note "SSH then: connect the computer to '$SSID' and use  ssh $USER@10.0.0.1"
+    note "Back to the home Wi-Fi for a while (updates):  bash app/deploy/wifi.sh home"
 fi
 
 # ---------------------------------------------------------------- done
