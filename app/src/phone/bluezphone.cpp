@@ -137,7 +137,8 @@ void BluezPhone::registerAgent()
               QStringLiteral("RegisterAgent"), { path, QStringLiteral("NoInputNoOutput") },
               [this, path](const QDBusMessage &) {
         callAsync(m_system, kBluez, QStringLiteral("/org/bluez"), QStringLiteral("org.bluez.AgentManager1"),
-                  QStringLiteral("RequestDefaultAgent"), { path });
+                  QStringLiteral("RequestDefaultAgent"), { path },
+                  [](const QDBusMessage &) { qInfo("Bluetooth: pairing agent ready (no code)"); });
     });
 }
 
@@ -235,6 +236,7 @@ void BluezPhone::playerCall(const QString &method)
 
 void BluezPhone::setPairing(bool on)
 {
+    qInfo("Bluetooth: pairing mode %s (adapter %s)", on ? "on" : "off", m_adapter.isEmpty() ? "none" : qPrintable(m_adapter));
     if (m_adapter.isEmpty())
         return;
     m_agent->setAccepting(on);

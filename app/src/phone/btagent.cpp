@@ -10,6 +10,7 @@ BtAgent::BtAgent(QObject *parent)
 
 bool BtAgent::reject()
 {
+    qInfo("Bluetooth agent: %s, pairing mode %s", qPrintable(message().member()), m_accepting ? "on" : "off");
     if (m_accepting)
         return false;
     sendErrorReply(QStringLiteral("org.bluez.Error.Rejected"),
@@ -29,6 +30,7 @@ QString BtAgent::RequestPinCode(const QDBusObjectPath &device)
 
 void BtAgent::DisplayPinCode(const QDBusObjectPath &device, const QString &pincode)
 {
+    qInfo("Bluetooth agent: DisplayPinCode");
     emit passkey(device.path(), pincode.toUInt());
 }
 
@@ -42,6 +44,7 @@ uint BtAgent::RequestPasskey(const QDBusObjectPath &device)
 
 void BtAgent::DisplayPasskey(const QDBusObjectPath &device, uint code, ushort)
 {
+    qInfo("Bluetooth agent: DisplayPasskey");
     emit passkey(device.path(), code);
 }
 
