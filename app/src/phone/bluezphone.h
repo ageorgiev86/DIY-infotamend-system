@@ -76,6 +76,7 @@ private:
     QTimer m_ofonoTimer;
     QTimer m_mapPoll;         // SMS have no reliable push, so the inbox is polled
     QTimer m_pairingTimer;
+    bool m_autoVisible = false;     // visible on our own because no phone is paired yet
 
     QString m_adapter;
     QString m_device;         // object path of the connected phone

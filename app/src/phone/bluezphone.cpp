@@ -158,11 +158,14 @@ void BluezPhone::refreshBluez()
         QString adapter, device, address, alias, player;
         int battery = -1;
         bool trusted = true;
+        int paired = 0;
         for (auto it = objects.cbegin(); it != objects.cend(); ++it) {
             const QString path = it.key().path();
             if (adapter.isEmpty() && it.value().contains(QStringLiteral("org.bluez.Adapter1")))
                 adapter = path;
             const QVariantMap dev = it.value().value(QStringLiteral("org.bluez.Device1"));
+            if (dev.value(QStringLiteral("Paired")).toBool())
+                ++paired;
             if (device.isEmpty() && dev.value(QStringLiteral("Connected")).toBool()) {
                 device = path;
                 address = dev.value(QStringLiteral("Address")).toString();
@@ -187,6 +190,18 @@ void BluezPhone::refreshBluez()
 
         m_adapter = adapter;
         m_player = player;
+
+        // No phone paired yet: stay visible on our own until the first one pairs,
+        // so nobody has to know about holding OK. Afterwards only on request.
+        if (!adapter.isEmpty() && paired == 0 && !pairing()) {
+            m_autoVisible = true;
+            setPairing(true);
+            m_pairingTimer.stop();
+        } else if (m_autoVisible && paired > 0) {
+            m_autoVisible = false;
+            if (pairing())
+                setPairing(false);
+        }
         const bool newPhone = device != m_device;
         m_device = device;
         m_address = address;
@@ -244,12 +259,14 @@ void BluezPhone::setPairing(bool on)
     if (on) {
         // a fresh system can have the adapter switched off: nothing would find it
         setDBusProperty(m_system, kBluez, m_adapter, adapterIface, QStringLiteral("Powered"), true);
-        setDBusProperty(m_system, kBluez, m_adapter, adapterIface, QStringLiteral("DiscoverableTimeout"), 120u);
+        setDBusProperty(m_system, kBluez, m_adapter, adapterIface, QStringLiteral("DiscoverableTimeout"), m_autoVisible ? 0u : 120u);   // 0: no limit
     }
     setDBusProperty(m_system, kBluez, m_adapter, adapterIface, QStringLiteral("Pairable"), on);
     setDBusProperty(m_system, kBluez, m_adapter, adapterIface, QStringLiteral("Discoverable"), on);
     setPairingState(on);
-    setStatus(on ? QStringLiteral("Видим за нови телефони 2 минути") : QString());
+    setStatus(on ? (m_autoVisible ? QStringLiteral("Видим за телефони, докато сдвоите първия")
+                                   : QStringLiteral("Видим за нови телефони 2 минути"))
+                 : QString());
     if (on)
         m_pairingTimer.start();
     else
