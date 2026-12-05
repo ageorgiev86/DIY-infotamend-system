@@ -70,10 +70,34 @@ fi
 MODEL="not a Raspberry Pi"
 [ -r /proc/device-tree/model ] && MODEL=$(tr -d '\0' < /proc/device-tree/model)
 MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
-JOBS=$([ "$MEM_MB" -lt 1500 ] && echo 2 || echo 4)
+# 512 MB (Zero 2 W): one compiler at a time, two of them run out of memory even with swap
+JOBS=$([ "$MEM_MB" -lt 1500 ] && echo 1 || echo 4)
 echo "rt3ui install: $MODEL, ${MEM_MB} MB, repository $REPO"
 
+# Building needs about 1 GB of swap on 512 MB. Raspberry Pi OS uses dphys-swapfile
+# (Bookworm) or a small zram (newer): with neither big enough, add a swap file.
+ensure_swap() {
+    [ "$MEM_MB" -lt 1500 ] || return 0
+    local swap_mb
+    swap_mb=$(awk '/SwapTotal/ {print int($2/1024)}' /proc/meminfo)
+    say "Swap for building (${MEM_MB} MB memory, ${swap_mb} MB swap now)"
+    if [ "$swap_mb" -ge 900 ]; then note "enough"; return 0; fi
+    if [ -f /etc/dphys-swapfile ]; then
+        run sudo sed -i 's/^#\?CONF_SWAPSIZE=.*/CONF_SWAPSIZE=1024/' /etc/dphys-swapfile
+        run sudo systemctl restart dphys-swapfile
+    else
+        if [ ! -f /swapfile-rt3 ]; then
+            run sudo fallocate -l 1G /swapfile-rt3 || run sudo dd if=/dev/zero of=/swapfile-rt3 bs=1M count=1024
+            run sudo chmod 600 /swapfile-rt3
+            run sudo mkswap /swapfile-rt3
+        fi
+        run sudo swapon /swapfile-rt3 2>/dev/null || true
+        grep -q swapfile-rt3 /etc/fstab || run sudo sh -c 'echo "/swapfile-rt3 none swap sw 0 0" >> /etc/fstab'
+    fi
+}
+
 build_app() {
+    ensure_swap
     say "Build the app"
     run cmake -S "$REPO/app" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release
     run cmake --build "$BUILD" -j"$JOBS"
@@ -110,14 +134,7 @@ fi
 
 # ---------------------------------------------------------------- 2. swap for building on 512 MB
 
-if [ "$MEM_MB" -lt 1500 ] && [ -f /etc/dphys-swapfile ]; then
-    say "Swap 1 GB (building needs it on ${MEM_MB} MB)"
-    if grep -q '^CONF_SWAPSIZE=1024' /etc/dphys-swapfile; then note "already 1 GB"
-    else
-        run sudo sed -i 's/^#\?CONF_SWAPSIZE=.*/CONF_SWAPSIZE=1024/' /etc/dphys-swapfile
-        run sudo systemctl restart dphys-swapfile
-    fi
-fi
+ensure_swap
 
 # ---------------------------------------------------------------- 3. hardware interfaces and rights
 
