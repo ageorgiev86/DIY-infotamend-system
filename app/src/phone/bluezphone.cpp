@@ -240,8 +240,11 @@ void BluezPhone::setPairing(bool on)
         return;
     m_agent->setAccepting(on);
     const QString adapterIface = QStringLiteral("org.bluez.Adapter1");
-    if (on)
+    if (on) {
+        // a fresh system can have the adapter switched off: nothing would find it
+        setDBusProperty(m_system, kBluez, m_adapter, adapterIface, QStringLiteral("Powered"), true);
         setDBusProperty(m_system, kBluez, m_adapter, adapterIface, QStringLiteral("DiscoverableTimeout"), 120u);
+    }
     setDBusProperty(m_system, kBluez, m_adapter, adapterIface, QStringLiteral("Pairable"), on);
     setDBusProperty(m_system, kBluez, m_adapter, adapterIface, QStringLiteral("Discoverable"), on);
     setPairingState(on);
