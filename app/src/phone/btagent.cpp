@@ -49,8 +49,8 @@ void BtAgent::RequestConfirmation(const QDBusObjectPath &device, uint code)
 {
     if (reject())
         return;
-    // Shown on the screen; the user compares it with the phone and confirms there.
-    emit passkey(device.path(), code);
+    // accepted without showing the code: only possible while pairing mode is on
+    Q_UNUSED(code)
     emit paired(device.path());
 }
 

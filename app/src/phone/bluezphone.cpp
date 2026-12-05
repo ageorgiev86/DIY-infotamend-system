@@ -81,9 +81,8 @@ BluezPhone::BluezPhone(QObject *parent)
     m_system.connect(kOfono, QString(), QStringLiteral("org.ofono.Modem"), QStringLiteral("PropertyChanged"),
                      this, SLOT(onOfonoChanged()));
 
-    connect(m_agent, &BtAgent::passkey, this, [this](const QString &, uint code) {
-        emit notify(QStringLiteral("Сдвояване"), QStringLiteral("Код %1").arg(code, 6, 10, QLatin1Char('0')));
-    });
+    // No code to compare: the agent says it has no screen or keys ("NoInputNoOutput"),
+    // so the phone only asks "pair?". Only while pairing mode is on (2 minutes).
     connect(m_agent, &BtAgent::paired, this, [this](const QString &device) {
         // trust the new phone so it reconnects without asking next time
         setDBusProperty(m_system, kBluez, device, QStringLiteral("org.bluez.Device1"), QStringLiteral("Trusted"), true);
@@ -135,7 +134,7 @@ void BluezPhone::registerAgent()
     }
     const QVariant path = QVariant::fromValue(QDBusObjectPath(kAgentPath));
     callAsync(m_system, kBluez, QStringLiteral("/org/bluez"), QStringLiteral("org.bluez.AgentManager1"),
-              QStringLiteral("RegisterAgent"), { path, QStringLiteral("DisplayYesNo") },
+              QStringLiteral("RegisterAgent"), { path, QStringLiteral("NoInputNoOutput") },
               [this, path](const QDBusMessage &) {
         callAsync(m_system, kBluez, QStringLiteral("/org/bluez"), QStringLiteral("org.bluez.AgentManager1"),
                   QStringLiteral("RequestDefaultAgent"), { path });
